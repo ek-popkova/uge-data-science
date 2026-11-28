@@ -191,7 +191,7 @@ Until these files exist, the app loads empty tables with exactly these columns, 
 ## Git workflow
 
 - **Everything goes through pull requests**, including small fixes. Nobody commits directly to `main`.
-- Work on a branch named after your part: `a/<topic>`, `b/<topic>`, `c/<topic>`, `d/<topic>`.
+- Work on a branch with a short descriptive name (for example `feature/<topic>`). A prefix per part is not required.
 - A pull request only touches the folders of its own part. Changes to shared files (`app/app.R`, `app/R/utils_*.R`, `app/data/shared/`, `README.md`, `renv.lock`) go through D.
 - D reviews and merges, because `main` is what gets deployed.
 - Never commit raw data (`data-raw/` is ignored) or files over 25 MB.
