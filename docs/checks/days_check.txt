@@ -1,0 +1,37 @@
+# pipeline/shared/07_make_days.R, run on 2026-11-28 23:24 CET
+# R version 4.6.2 (2026-10-29 ucrt)
+
+Reading 820 bulletins ...
+
+== days.csv ==
+Rows: 244 (expected 244) | duplicated dates: 0 
+Days without any alert information (set to green): 28 
+Days with alert information for only part of the 24 hours: 2 
+
+Alert level per year (rows: year, columns: level):
+      level
+year   green yellow orange red
+  2024   116      4      2   0
+  2025   109      5      6   2
+
+Official heatwave (orange/red) vs temperature rule (tmax >= 30 on 3+ days in a row), number of days:
+        t30
+official FALSE TRUE
+   FALSE   219   15
+   TRUE      2    8
+
+Weekend / public holiday / school holiday / bridge days: 71 / 5 / 116 / 1 
+Public holidays in the period: 2024-07-14 14 juillet; 2024-08-15 Assomption; 2025-06-09 Lundi de Pentecôte; 2025-07-14 14 juillet; 2025-08-15 Assomption 
+Bridge days: 2024-08-16 
+School holidays: 2024-07-06 to 2024-09-01 (2024) and 2025-07-05 to 2025-08-31 (2025)
+
+== heatwave_events.csv ==
+ event_id  case start_date   end_date n_days max_alert_level peak_tmax_c
+ 2024-hw1 extra 2024-08-12 2024-08-13      2          orange        37.1
+ 2025-hw1  main 2025-06-29 2025-07-02      4             red        38.1
+ 2025-hw2  main 2025-08-12 2025-08-15      4          orange        35.2
+
+Sante publique France orange/red dates not found in days.csv: none 
+Official heatwave days not on that list: none 
+
+Written: app/data/shared/days.csv and app/data/shared/heatwave_events.csv 

@@ -1,0 +1,57 @@
+# pipeline/shared/02_inspect_weather.R, run on 2026-11-28 23:22 CET
+# R version 4.6.2 (2026-10-29 ucrt)
+
+60 columns in the file.
+
+Measures and identification (34):
+NUM_POSTE NOM_USUEL LAT LON ALTI AAAAMMJJ RR TN HTN TX HTX TM TNTXM TAMPLI
+TNSOL TN50 DG FFM FF2M FXY DXY HXY FXI DXI HXI FXI2 DXI2 HXI2 FXI3S DXI3S
+HXI3S DRR STATUS_FXI3S STATUS_DXI3S
+
+Each measure X has a quality flag QX (26 columns): 0 = protected, 1 = validated, 9 = filtered, 2 = doubtful.
+Meaning of each column: data-raw/shared/Q_descriptif_champs_RR-T-Vent.csv
+
+Stations with data in the selected summers:
+                          station      LAT      LON ALTI
+              75106001 LUXEMBOURG 48.84483 2.338500   50
+             75107005 TOUR EIFFEL 48.85833 2.294500  330
+            75110001 LARIBOISIERE 48.88283 2.352000   55
+        75114001 PARIS-MONTSOURIS 48.82167 2.337833   75
+ 75114007 PARIS-MONTSOURIS-DOUBLE 48.82167 2.337833   75
+               75116008 LONGCHAMP 48.85483 2.233667   27
+
+Summer coverage (Jun-Sep), per station and year:
+  days_in_file = days present in the file; *_missing = days with no value (a day absent from the file counts as missing);
+   doubtful = values with quality flag 2. A column that is missing every day means the station does not measure it.
+
+                          station year expected days_in_file TX_missing
+              75106001 LUXEMBOURG 2024      122          122          0
+              75106001 LUXEMBOURG 2025      122          122          0
+             75107005 TOUR EIFFEL 2024      122          122          0
+             75107005 TOUR EIFFEL 2025      122          122          0
+            75110001 LARIBOISIERE 2024      122          122          0
+            75110001 LARIBOISIERE 2025      122          122          0
+        75114001 PARIS-MONTSOURIS 2024      122          122          0
+        75114001 PARIS-MONTSOURIS 2025      122          122          0
+ 75114007 PARIS-MONTSOURIS-DOUBLE 2024      122          122          0
+ 75114007 PARIS-MONTSOURIS-DOUBLE 2025      122          122          0
+               75116008 LONGCHAMP 2024      122          122          0
+               75116008 LONGCHAMP 2025      122          122          0
+ TN_missing TM_missing RR_missing doubtful
+          0          0          0        0
+          0          0          0        0
+          0          0        122        0
+          0          3        122        0
+          0          0          0        0
+          0          0          0        0
+          0          0          0        0
+          0          0          0        0
+          0          0        122        0
+          0          0        122        0
+          0          0          0        0
+          0          0          0        0
+
+No day is missing from the file for any station in these summers.
+
+Individual missing values (only where a variable is partly missing):
+  75107005 TOUR EIFFEL 2025 TM: 2025-07-06, 2025-07-09, 2025-07-10
