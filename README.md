@@ -32,13 +32,13 @@ Group project for the Data Science Visualisation course (Hackathon Mobilités 20
 │   │   ├── utils_theme.R  # theme and colours shared by all charts
 │   │   └── mod_<part>.R   # one module per part
 │   ├── data/              # processed data only, committed
-│   │   ├── shared/        # D: events, day classes, calendar, weather
+│   │   ├── shared/        # D: heatwave events, days, events, weather
 │   │   └── transit/  road/  supply/
 │   └── www/               # css, images
 ├── pipeline/              # scripts: raw data -> app/data (one folder per part)
 ├── data-raw/              # raw downloads, NOT committed
 ├── report/                # final report (D)
-└── docs/                  # SOURCES.md and other notes
+└── docs/                  # SOURCES.md, notes, and checks/ (saved output of the check scripts)
 ```
 
 ## Run locally
@@ -81,8 +81,8 @@ transit_ui <- function(id) {
 
 transit_server <- function(id, shared) {
   moduleServer(id, function(input, output, session) {
-    # shared$event()  -> selected event_id, or "all"
-    # shared$days()   -> day_classes filtered to the selected event
+    # shared$event()         -> selected event_id, or "all"
+    # shared$selected_days() -> the rows of `days` of the selected event
     ...
   })
 }
@@ -92,9 +92,9 @@ transit_server <- function(id, shared) {
 
 | Element | What it is |
 |---|---|
-| `shared$heatwave_events`, `shared$day_classes`, `shared$calendar`, `shared$events`, `shared$weather` | Shared tables, loaded once (see "Shared data files") |
+| `shared$heatwave_events`, `shared$days`, `shared$events`, `shared$weather` | Shared tables, loaded once, named like their files (see "Shared data files"). All of them join to `days` on `date` |
 | `shared$event()` | Reactive: the event selected in the sidebar, or `"all"` |
-| `shared$days()` | Reactive: `day_classes` for the selected event. With `"all"`, a date can appear once per event, so group by `event_id` |
+| `shared$selected_days()` | Reactive: the rows of `days` whose `event_id` is the selected event, i.e. its heatwave days and (once the baseline rule is decided) its baseline days. With `"all"`, the rows of every event. For every day of the period use the table `shared$days` |
 
 Rules for modules:
 
@@ -112,7 +112,7 @@ Rules for modules:
 |---|---|
 | Language | English everywhere: code, column names, file names, dashboard, report. |
 | Names | `snake_case`, lowercase. Files are `<topic>_<grain>.rds`, e.g. `validations_station_day.rds`. |
-| Dates | `Date` class, local calendar day in `Europe/Paris`. The column is always called `date`. |
+| Dates | `Date` class, local calendar day in `Europe/Paris`. The column is always called `date`. The weather is the one exception, see "What a day means" below. |
 | Timestamps | `POSIXct` with `tzone = "Europe/Paris"`, column `datetime`. Local hour is an integer `hour` (0-23). |
 | IDs | Always **character**, never numeric, so leading zeros survive. Column name is `<entity>_id` (`station_id`, `sensor_id`). |
 | Territories | INSEE codes as character: `commune_id` (5 chars), `dep` (2 chars). How Paris arrondissements (75101-75120 vs 75056) are handled is decided once we see the data. |
@@ -124,30 +124,27 @@ Rules for modules:
 
 The exact columns of the A/B/C tables are agreed after we look at the datasets.
 
+### What "a day" means in the shared data
+
+Everything is joined on `date`, so it matters which day each source means:
+
+| Source | Day used |
+|---|---|
+| Heat alerts | The Paris calendar day. The alert timeline is in UTC; every hour is converted to `Europe/Paris` and the day's level is the highest level in force during its 24 hours. |
+| Public holidays | The calendar date as published. |
+| School holidays | The producer's timestamps are UTC (midnight in Paris is stored as 22:00 or 23:00 UTC of the day before); they are converted to `Europe/Paris` before taking the date. |
+| Weather (Météo-France daily files) | Météo-France's own climatological day, defined in UTC, so not exactly the Paris calendar day. Rain is documented as 06:00 UTC of day J to 06:00 UTC of day J+1. The file does not document the window of the temperature columns, but it gives the time of the daily maximum (`HTX`, hhmm). At Paris-Montsouris, on the 244 days of the study period, 233 maxima are between 11:00 and 17:59 and the earliest and latest are 01:43 and 20:08. On the 36 days with a maximum of at least 30 °C, all are between 11:00 and 17:59. Whether those hours are UTC or Paris time, the maximum is on the same calendar day, so `tmax_c` is used as the value of day J and is not re-cut. |
+| A/B/C mobility data | The local Paris day. Convert timestamps with `Europe/Paris` before taking the date. |
+
 ## Shared data files (`app/data/shared/`, written by D)
 
-`heatwave_events.csv`, one row per event:
+**Everything joins on `date`.** `days.csv` has one row per day. `weather_daily.rds` and the daily tables of A, B and C are joined to it on `date`. Only `heatwave_events.csv` and `events.csv` describe periods, not single days.
 
-| Column | Type | Meaning |
-|---|---|---|
-| `event_id` | character | e.g. `2025-hw1` |
-| `label` | character | Display name |
-| `start_date`, `end_date` | Date | First and last day |
-| `n_days` | integer | Length of the event |
-| `peak_tmax_c` | numeric | Highest daily maximum temperature |
-| `definition` | character | Which rule or source defined the event |
-| `notes` | character | Free text |
+**Study period:** 1 June to 30 September of 2024 and 2025 (244 days). 2025 is the main case; 2024 is an extra case (its only heatwave comes right after the Olympics).
 
-`day_classes.csv`, long format, one row per `(event_id, date)`:
+**Heatwave definition.** The main definition is the official one: an **orange or red heat alert** for Paris (département 75) from Météo-France. Yellow is kept as a separate level. A simple temperature rule (daily maximum at Paris-Montsouris of at least 30 °C on at least 3 days in a row) is kept as a second flag, in case the official definition gives too few days. The check scripts in `pipeline/shared/` explain and test both; their saved output is in `docs/checks/`.
 
-| Column | Type | Meaning |
-|---|---|---|
-| `event_id` | character | Links to `heatwave_events` |
-| `date` | Date | The day |
-| `day_type` | character | `heatwave` or `baseline` |
-| `matched_date` | Date | For baseline days: the heatwave day it mirrors (same weekday). Can be empty |
-
-`calendar.csv`, one row per date over the whole study span, including comparison periods:
+`days.csv`, one row per date:
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -155,16 +152,39 @@ The exact columns of the A/B/C tables are agreed after we look at the datasets.
 | `year`, `month`, `iso_week` | integer | |
 | `weekday` | integer | ISO: Monday = 1 ... Sunday = 7 |
 | `is_weekend`, `is_public_holiday`, `school_holiday`, `is_bridge_day` | logical | Île-de-France is all school zone C |
-| `holiday_name` | character | Name of the public holiday |
+| `holiday_name` | character | Name of the public holiday, empty otherwise |
+| `alert_level` | character | Highest Météo-France heat alert level in force in Paris that day: `green`, `yellow`, `orange` or `red`. The archive has no heat alert information after about 16 September (the surveillance season ends on 15 September), so 17-30 September are `green` |
+| `heatwave_official` | logical | `TRUE` when `alert_level` is `orange` or `red`. **Main definition** |
+| `heatwave_t30` | logical | Second definition: Montsouris maximum of at least 30 °C on at least 3 consecutive days |
+| `event_id` | character | The official heatwave event the day belongs to (`heatwave_events.event_id`), empty otherwise. Baseline days will get the `event_id` of the heatwave they are compared with once the baseline rule is decided |
+| `day_type` | character | `heatwave`, `baseline` or empty. **Empty for now**: the baseline rule is not decided yet, so do not use it |
 
-`events.csv`, notable days that can explain outliers (strikes, festivals, ...):
+`heatwave_events.csv`, one row per official heatwave event (a run of consecutive `heatwave_official` days):
+
+| Column | Type | Meaning |
+|---|---|---|
+| `event_id` | character | e.g. `2025-hw1` |
+| `label` | character | Display name |
+| `case` | character | `main` (2025) or `extra` (2024) |
+| `start_date`, `end_date` | Date | First and last day |
+| `n_days` | integer | Length of the event |
+| `max_alert_level` | character | `orange` or `red` |
+| `peak_tmax_c` | numeric | Highest daily maximum temperature at Montsouris |
+| `definition` | character | Which rule or source defined the event |
+| `notes` | character | Free text |
+
+`events.csv`, notable days that can explain outliers (the Paris 2024 Games, strikes, festivals, ...):
 
 | Column | Type | Meaning |
 |---|---|---|
 | `date_start`, `date_end` | Date | |
 | `name`, `type`, `scope`, `source` | character | `scope` = area affected |
 
-`weather_daily.rds`: `date`, `station_id`, `tmax_c`, `tmin_c`, `tmean_c`, `precip_mm`. Stations, hourly data and the heatwave definition are decided after we look at the data.
+Both tables are built by `pipeline/shared/07_make_days.R` (output saved in `docs/checks/days_check.txt`).
+
+Rebuilding the shared files, from the project root, in this order: `01_download.R`, `03_make_weather_daily.R`, `05_download_vigilance.R`, `07_make_days.R`. The scripts `02_inspect_weather.R`, `04_check_heatwave_rule.R` and `06_inspect_vigilance.R` only look at the data and save what they print to `docs/checks/`.
+
+`weather_daily.rds`: `date`, `station_id`, `tmax_c`, `tmin_c`, `tmean_c`, `precip_mm`. One station, Paris-Montsouris (`75114001`), one row per day, same study period (built by `pipeline/shared/03_make_weather_daily.R`). See "What a day means" above for the weather day.
 
 Until these files exist, the app loads empty tables with exactly these columns, so modules can be written against the final structure right away. Column types are enforced in `app/R/utils_data.R`; if you change a table here, change it there too.
 
