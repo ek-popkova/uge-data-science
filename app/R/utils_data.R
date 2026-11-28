@@ -34,16 +34,16 @@ read_app_data <- function(path, default = NULL) {
 # The README documents these tables; this list is what the code enforces.
 shared_specs <- list(
   heatwave_events = readr::cols(
-    event_id = "c", label = "c", start_date = "D", end_date = "D",
-    n_days = "i", peak_tmax_c = "d", definition = "c", notes = "c"
+    event_id = "c", label = "c", case = "c", start_date = "D", end_date = "D",
+    n_days = "i", max_alert_level = "c", peak_tmax_c = "d",
+    definition = "c", notes = "c"
   ),
-  day_classes = readr::cols(
-    event_id = "c", date = "D", day_type = "c", matched_date = "D"
-  ),
-  calendar = readr::cols(
+  days = readr::cols(
     date = "D", year = "i", month = "i", iso_week = "i", weekday = "i",
     is_weekend = "l", is_public_holiday = "l", holiday_name = "c",
-    school_holiday = "l", is_bridge_day = "l"
+    school_holiday = "l", is_bridge_day = "l",
+    alert_level = "c", heatwave_official = "l", heatwave_t30 = "l",
+    event_id = "c", day_type = "c"
   ),
   events = readr::cols(
     date_start = "D", date_end = "D", name = "c", type = "c",
@@ -87,8 +87,7 @@ empty_weather <- function() {
 load_shared_data <- function() {
   list(
     heatwave_events = read_shared_csv("heatwave_events"),
-    day_classes     = read_shared_csv("day_classes"),
-    calendar        = read_shared_csv("calendar"),
+    days            = read_shared_csv("days"),
     events          = read_shared_csv("events"),
     weather         = read_app_data("shared/weather_daily.rds",
                                     default = empty_weather())
@@ -96,21 +95,26 @@ load_shared_data <- function() {
 }
 
 # ---- The `shared` object handed to every module -----------------------------
-# Tables (plain data frames, loaded once):
-#   shared$heatwave_events, shared$day_classes, shared$calendar,
-#   shared$events, shared$weather
+# Tables (plain data frames, loaded once; the same names as the files):
+#   shared$heatwave_events, shared$days, shared$events, shared$weather
+#   All of them can be joined to `days` on `date`.
 # Reactives (call them with parentheses inside the module server):
-#   shared$event()  selected event_id, or "all"
-#   shared$days()   day_classes filtered to the selected event. With "all",
-#                   a date can appear once per event: group by event_id.
+#   shared$event()          selected event_id, or "all"
+#   shared$selected_days()  the rows of `days` that belong to the selected event
+#                           (event_id equal to it): its heatwave days and, once the
+#                           baseline rule is decided, its baseline days. With "all",
+#                           the rows of every event. Use shared$days for every day.
 make_shared <- function(data, event) {
-  days <- shiny::reactive({
+  selected_days <- shiny::reactive({
     ev <- event()
-    dc <- data$day_classes
-    if (is.null(ev) || !nzchar(ev) || identical(ev, "all")) return(dc)
-    dc[dc$event_id %in% ev, , drop = FALSE]
+    d <- data$days
+    if (is.null(ev) || !nzchar(ev) || identical(ev, "all")) {
+      d[!is.na(d$event_id), , drop = FALSE]
+    } else {
+      d[d$event_id %in% ev, , drop = FALSE]
+    }
   })
-  c(data, list(event = event, days = days))
+  c(data, list(event = event, selected_days = selected_days))
 }
 
 # Choices for the sidebar event selector.

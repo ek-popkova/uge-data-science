@@ -43,12 +43,11 @@ overview_ui <- function(id) {
 
 overview_server <- function(id, shared) {
   shiny::moduleServer(id, function(input, output, session) {
-    n_days <- function(type) {
-      d <- shared$days()
-      length(unique(d$date[d$day_type == type]))
-    }
-    output$n_heatwave <- shiny::renderText(n_days("heatwave"))
-    output$n_baseline <- shiny::renderText(n_days("baseline"))
+    # Baseline days stay at 0 until the baseline rule is decided (day_type is empty).
+    output$n_heatwave <- shiny::renderText(sum(shared$selected_days()$heatwave_official))
+    output$n_baseline <- shiny::renderText(
+      sum(shared$selected_days()$day_type == "baseline", na.rm = TRUE)
+    )
     output$n_events   <- shiny::renderText(nrow(shared$heatwave_events))
   })
 }

@@ -38,7 +38,7 @@ transit_server <- function(id, shared) {
       shiny::req(shared$event())
       paste0(
         "Selected event: ", shared$event(), "\n",
-        "Rows in shared$days(): ", nrow(shared$days())
+        "Rows in shared$selected_days(): ", nrow(shared$selected_days())
       )
     })
   })
