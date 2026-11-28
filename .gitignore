@@ -1,0 +1,28 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+
+# renv: the private package library and caches stay local.
+# DO commit renv.lock, .Rprofile, renv/activate.R and renv/settings.json.
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+
+# Raw downloads never go to GitHub (keep the folder, ignore its content)
+data-raw/*
+!data-raw/.gitkeep
+
+# Posit / Connect Cloud deployment records
+rsconnect/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
