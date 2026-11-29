@@ -3075,8 +3075,20 @@
     "data/transit/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
     },
+    "R/fct_overview_cards.R": {
+      "checksum": "a05d0039e00071ddab41744d976f5c46"
+    },
+    "R/fct_overview_example.R": {
+      "checksum": "07600dcf54ec6947c26ac44cfda5c24f"
+    },
+    "R/fct_overview_plot.R": {
+      "checksum": "8ab7a83446bbcf8aba800d17e3490d12"
+    },
+    "R/fct_overview_text.R": {
+      "checksum": "b5c24d795d0d12825f408763375d8f79"
+    },
     "R/mod_overview.R": {
-      "checksum": "1d8af162698859ee9097ac83417371f1"
+      "checksum": "c1388e218d12d0dc9c1a28da85f6074d"
     },
     "R/mod_road.R": {
       "checksum": "f3b46f90bc5ddb14ef7e7e4605c2e209"
@@ -3089,6 +3101,9 @@
     },
     "R/utils_data.R": {
       "checksum": "f9b61e599b5b0ebcac1b168d364d8a1a"
+    },
+    "R/utils_format.R": {
+      "checksum": "ab98f53e4dbc0e38d9c0aa328349789f"
     },
     "R/utils_modules.R": {
       "checksum": "726c07b013f2f3c94a89c1e38ff03ed0"

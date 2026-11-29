@@ -104,7 +104,10 @@ Do not edit the shared files yourself (`app/app.R`, `app/R/utils_*.R`, `app/data
 │   │   ├── utils_data.R   # data loading helpers, the `shared` object
 │   │   ├── utils_theme.R  # theme and colours shared by all charts
 │   │   ├── utils_modules.R# keeps a module that fails from breaking the other tabs
-│   │   └── mod_<part>.R   # one module per part, each with a working example on fake data
+│   │   ├── utils_format.R # D: date and text helpers (English dates, "a, b and c", links), used by the Overview
+│   │   ├── fct_overview_*.R # D: the functions of the Overview tab: plot, cards, example, text
+│   │   ├── mod_overview.R # D: the Overview tab, only its ui and server
+│   │   └── mod_<part>.R   # one module per part (A, B, C), each with a working example on fake data
 │   ├── data/              # processed data only, committed
 │   │   ├── shared/        # D: days.csv, heatwave_events.csv, events.csv, weather_daily.rds
 │   │   └── transit/  road/  supply/   # A, B, C: your .rds tables and a README.md data dictionary
