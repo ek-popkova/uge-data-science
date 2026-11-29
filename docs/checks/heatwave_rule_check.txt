@@ -1,0 +1,68 @@
+# pipeline/shared/04_check_heatwave_rule.R, run on 2026-11-29 00:24 CET
+# R version 4.6.2 (2026-10-29 ucrt)
+
+Paris-Montsouris, June-September 2024 and 2025 (244 days)
+Minimum length of an episode: 3 days
+
+== tmax >= 30 ==
+      start        end n_days tmax_max tmax_mean tmin_mean hottest_day
+ 2024-06-25 2024-06-27      3     31.1      30.9      19.4  2024-06-26
+ 2024-07-18 2024-07-20      3     34.4      31.9      19.2  2024-07-19
+ 2024-07-29 2024-08-01      4     36.2      32.7      19.9  2024-07-30
+ 2025-06-19 2025-06-21      3     35.3      33.2      18.9  2025-06-21
+ 2025-06-28 2025-07-02      5     38.1      33.6      20.6  2025-07-01
+ 2025-08-11 2025-08-15      5     35.2      32.8      19.4  2025-08-12
+ days_in_events
+              0
+              3
+              4
+              0
+              0
+              0
+6 episode(s), 23 days in episodes (hot days in total: 36)
+
+== tmax >= 31 ==
+      start        end n_days tmax_max tmax_mean tmin_mean hottest_day
+ 2024-07-29 2024-07-31      3     36.2      33.4      19.7  2024-07-30
+ 2025-06-19 2025-06-21      3     35.3      33.2      18.9  2025-06-21
+ 2025-06-29 2025-07-02      4     38.1      34.4      20.8  2025-07-01
+ 2025-08-11 2025-08-13      3     35.2      34.0      19.5  2025-08-12
+ days_in_events
+              3
+              0
+              0
+              0
+4 episode(s), 13 days in episodes (hot days in total: 27)
+
+== tmax >= 32 ==
+      start        end n_days tmax_max tmax_mean tmin_mean hottest_day
+ 2025-06-30 2025-07-02      3     38.1      35.4      21.4  2025-07-01
+ 2025-08-11 2025-08-13      3     35.2      34.0      19.5  2025-08-12
+ days_in_events
+              0
+              0
+2 episode(s), 6 days in episodes (hot days in total: 18)
+
+== IBM 31/21 (approx.) ==
+      start        end n_days tmax_max tmax_mean tmin_mean hottest_day
+ 2025-06-30 2025-07-02      3     38.1      35.4      21.4  2025-07-01
+ days_in_events
+              0
+1 episode(s), 3 days in episodes (hot days in total: 3)
+
+== Summary (days in episodes) ==
+                rule episodes_2024 episodes_2025 days_2024 days_2025
+          tmax >= 30             3             3        10        13
+          tmax >= 31             1             3         3        10
+          tmax >= 32             0             2         0         6
+ IBM 31/21 (approx.)             0             1         0         3
+ days_in_events
+              7
+              3
+              0
+              0
+
+== Hottest days of each period of events.csv (Montsouris) ==
+Paris 2024 Olympic Games: run-up (Olympic lanes from 15 Jul; Seine security perimeters and Olympic Village from 18 Jul) (2024-07-15 to 2024-07-25): days with tmax >= 30: 3, max tmax 34.4 on 2024-07-19
+Paris 2024 Olympic Games (2024-07-26 to 2024-08-11): days with tmax >= 30: 6, max tmax 36.2 on 2024-07-30
+Paris 2024 Paralympic Games (2024-08-28 to 2024-09-08): days with tmax >= 30: 1, max tmax 32.4 on 2024-08-28

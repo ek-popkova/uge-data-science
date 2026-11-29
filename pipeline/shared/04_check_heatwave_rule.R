@@ -5,7 +5,7 @@
 #
 # Reads  app/data/shared/weather_daily.rds   (Paris-Montsouris, June-September 2024 and 2025)
 # Prints the episodes found by several rules and checks which of them overlap
-# the Paris 2024 Olympic and Paralympic Games. The printed output is also saved to
+# the periods listed in events.csv (the Paris 2024 Games). The printed output is also saved to
 # docs/checks/heatwave_rule_check.txt.
 # This is a check only: the final rule and the output tables
 # (days.csv, heatwave_events.csv) are built by 07_make_days.R. Base R only.
@@ -41,12 +41,12 @@ weather_file <- file.path("app", "data", "shared", "weather_daily.rds")
 min_days     <- 3
 thresholds   <- c(30, 31, 32)
 
-# Paris 2024 Games (opening to closing ceremony)
-games <- data.frame(
-  name  = c("Olympic Games", "Paralympic Games"),
-  start = as.Date(c("2024-07-26", "2024-08-28")),
-  end   = as.Date(c("2024-08-11", "2024-09-08"))
-)
+# Notable periods (Paris 2024 Games): app/data/shared/events.csv
+events_file <- file.path("app", "data", "shared", "events.csv")
+if (!file.exists(events_file)) stop("Missing file: ", events_file, call. = FALSE)
+periods <- read.csv(events_file, stringsAsFactors = FALSE, fileEncoding = "UTF-8")
+periods <- data.frame(name = periods$name, start = as.Date(periods$date_start),
+                      end = as.Date(periods$date_end), stringsAsFactors = FALSE)
 
 if (!file.exists(weather_file)) {
   stop("Run pipeline/shared/03_make_weather_daily.R first (from the project root).",
@@ -103,14 +103,15 @@ episodes <- do.call(rbind, episodes)
 rules <- unique(episodes$rule)
 all_rules <- c(paste0("tmax >= ", thresholds), "IBM 31/21 (approx.)")
 
-# ---- Overlap with the Games ---------------------------------------------------------
+# ---- Overlap with the periods of events.csv ---------------------------------------
 overlap_days <- function(s, e, gs, ge) {
   a <- max(s, gs); b <- min(e, ge)
   if (a > b) 0L else as.integer(b - a) + 1L
 }
-for (g in seq_len(nrow(games))) {
-  episodes[[games$name[g]]] <- mapply(overlap_days, episodes$start, episodes$end,
-                                      games$start[g], games$end[g])
+episodes$days_in_events <- 0L
+for (g in seq_len(nrow(periods))) {
+  episodes$days_in_events <- episodes$days_in_events +
+    mapply(overlap_days, episodes$start, episodes$end, periods$start[g], periods$end[g])
 }
 
 # ---- Print ----------------------------------------------------------------------------
@@ -127,7 +128,7 @@ for (r in all_rules) {
     next
   }
   show <- e[, c("start", "end", "n_days", "tmax_max", "tmax_mean", "tmin_mean",
-                "hottest_day", games$name)]
+                "hottest_day", "days_in_events")]
   print(show, row.names = FALSE)
   cat(nrow(e), " episode(s), ", sum(e$n_days), " days in episodes",
       " (hot days in total: ", hot_days, ")\n\n", sep = "")
@@ -141,16 +142,15 @@ summary_tab <- do.call(rbind, lapply(all_rules, function(r) {
              episodes_2025 = sum(format(e$start, "%Y") == "2025"),
              days_2024 = sum(e$n_days[format(e$start, "%Y") == "2024"]),
              days_2025 = sum(e$n_days[format(e$start, "%Y") == "2025"]),
-             days_in_Olympics = sum(e[["Olympic Games"]]),
-             days_in_Paralympics = sum(e[["Paralympic Games"]]),
+             days_in_events = sum(e$days_in_events),
              stringsAsFactors = FALSE)
 }))
 print(summary_tab, row.names = FALSE)
 
-cat("\n== Hottest days of the Games (Montsouris) ==\n")
-for (g in seq_len(nrow(games))) {
-  d <- w[w$date >= games$start[g] & w$date <= games$end[g], ]
-  cat(games$name[g], " (", format(games$start[g]), " to ", format(games$end[g]),
+cat("\n== Hottest days of each period of events.csv (Montsouris) ==\n")
+for (g in seq_len(nrow(periods))) {
+  d <- w[w$date >= periods$start[g] & w$date <= periods$end[g], ]
+  cat(periods$name[g], " (", format(periods$start[g]), " to ", format(periods$end[g]),
       "): days with tmax >= 30: ", sum(d$tmax_c >= 30),
       ", max tmax ", max(d$tmax_c), " on ", format(d$date[which.max(d$tmax_c)]),
       "\n", sep = "")
@@ -162,8 +162,12 @@ for (g in seq_len(nrow(games))) {
   close(.tmp_con)
   if (.run_ok) {
     dir.create(dirname(check_file), recursive = TRUE, showWarnings = FALSE)
-    file.copy(.tmp_out, check_file, overwrite = TRUE)
-    message("\nOutput saved to ", check_file)
+    if (isTRUE(file.copy(.tmp_out, check_file, overwrite = TRUE))) {
+      message("\nOutput saved to ", check_file)
+    } else {
+      warning("Could not save the output to ", check_file,
+              " (is the file open in another program?)", call. = FALSE)
+    }
   }
   unlink(.tmp_out)
 })

@@ -57,7 +57,7 @@ Notes:
 - There is one row per académie. Zone C appears as five académies (Créteil, Montpellier, Paris, Toulouse, Versailles). For Île-de-France keep Paris, Créteil and Versailles, and drop duplicates.
 - **Dates are UTC timestamps** such as `2025-07-04T22:00:00+00:00`, which is midnight in Paris. Convert to `Europe/Paris` before taking the date: cutting the first 10 characters gives one day too early. The end date is the day classes resume (per the producer's note, classes resume on the morning of the indicated day), so a holiday day satisfies start <= day < end.
 - `Population` is `-` for most rows and `Élèves` for the summer holidays (teacher dates can differ).
-- The file also has "Pont de l'Ascension" rows. They fall in May, outside the study period, so `is_bridge_day` in `days.csv` is derived from the public holidays instead (Friday after a Thursday holiday, Monday before a Tuesday holiday). `school_holiday` uses the rows whose description starts with "Vacances", `Population` other than `Enseignants`, for Paris, Créteil and Versailles.
+- The file also has "Pont de l'Ascension" rows. The 2024 one is in May, the 2025 one runs from 29 May to 1 June (a Sunday, so no weekday of the study period is affected), so `is_bridge_day` in `days.csv` is derived from the public holidays instead (Friday after a Thursday holiday, Monday before a Tuesday holiday). `school_holiday` uses the rows whose description starts with "Vacances", `Population` other than `Enseignants`, for Paris, Créteil and Versailles.
 
 ## Heat alerts (part D)
 
@@ -72,7 +72,7 @@ Downloaded with `pipeline/shared/05_download_vigilance.R` on **2026-11-28** (Eur
 | Licence | Licence Ouverte v2.0 (as stated on the dataset page) |
 | Files | `CDP_CARTE_EXTERNE.json` ("map" product), one per bulletin |
 | URL pattern | `https://files.data.gouv.fr/meteofrance/data/vigilance/metropole/AAAA/MM/JJ/HHMMSS/CDP_CARTE_EXTERNE.json` (`HHMMSS` = time of the bulletin, UTC) |
-| What we kept | 820 files, 165.7 MB, every bulletin of 2024-06-01 to 2025-09-30 (244 days, 2 to 9 bulletins per day). Saved as `data-raw/shared/vigilance/YYYYMMDD_HHMMSS.json` |
+| What we kept | 820 files, 165.7 MB, every bulletin of the UTC days 1 June to 30 September of 2024 and 2025 (244 days, 2 to 9 bulletins per day; the bulletins of the evening of 31 May are not included, which is why 1 June of each year has only 18 hours of alert information). Saved as `data-raw/shared/vigilance/YYYYMMDD_HHMMSS.json` |
 | Format description | Météo-France, "Descriptif technique des informations Vigilance METROPOLE" (https://donneespubliques.meteofrance.fr/client/document/descriptiftechnique_vigilancemetropole_donneespubliques_v4_20230911_307.pdf) |
 | Archive coverage | From 2022-11-28 (older bulletins: http://vigilance-public.meteo.fr/) |
 
@@ -82,3 +82,17 @@ Notes (checked in the downloaded files):
 - There is no canicule entry after about 16 September (the heat surveillance runs from 1 June to 15 September), so 17-30 September 2024 and 2025 have no alert information. `days.csv` sets those days to `green`.
 - A day's alert level is rebuilt in `pipeline/shared/06_inspect_vigilance.R`: for every hour the colour given by the latest bulletin covering it, and the highest colour of the 24 hours of the day (Paris time).
 - Alert periods in Île-de-France found in the Santé publique France bulletins, used to check the result: orange 2024-08-12 to 13; yellow 2025-06-28, orange 2025-06-29 to 07-02 (red from noon on 07-01 until 06:00 on 07-02); yellow 2025-08-11, orange 2025-08-12 to 15.
+
+### 5. Paris 2024 Games: dates used to exclude days from the baseline
+
+Consulted on **2026-11-29**. These pages are web documents, not downloaded datasets; they are used for the dates in `app/data/shared/events.csv`.
+
+| Date | What | Source |
+|---|---|---|
+| 26 Jul to 11 Aug 2024 and 28 Aug to 8 Sep 2024 | Olympic and Paralympic Games | Service-public.fr, "JO 2024: plan ahead!" (https://www.service-public.gouv.fr/particuliers/actualites/A17119?lang=en) |
+| 15 Jul 2024 | The Olympic lanes (185 km in Île-de-France) are activated. Some are not deactivated between the Olympic and Paralympic Games (the government page refers to a calendar that we could not open, since the site blocks automated access) | https://anticiperlesjeux.gouv.fr/etapes-cles/voies-olympiques-paralympiques-routes |
+| 18 Jul to 26 Jul 2024 (13:00) | Security perimeters along the Seine for the opening ceremony; some metro and RER stations closed 18-25 July | https://anticiperlesjeux.gouv.fr/en/je-minforme/voies-olympiques-perimetres-securite-routes ; Paris Info, "How to get around Paris, 18 to 26 July" (https://events.parisinfo.com/adherents/comment_circuler_dans_paris_en.pdf) |
+| 18 Jul 2024 | Opening of the Athletes' Village | Ministère de la Transition écologique, press release on the mobility committee (https://www.ecologie.gouv.fr/presse/reunion-travail-mobilites-jeux-olympiques-paralympiques-paris-2024) |
+| 20 Jul to 8 Sep 2024 | Île-de-France Mobilités transport plan with 15% more service, with changed fares | https://www.iledefrance-mobilites.fr/actualites/tarification-jo-paris-2024 |
+| from 11 Aug 2024 | Set-up of the Paralympic opening ceremony (28 Aug) around the Champs-Élysées and the Place de la Concorde, with traffic and parking restrictions | Ville de Paris (https://www.paris.fr/pages/ceremonie-d-ouverture-des-jeux-olympiques-perimetres-de-securite-et-circulation-26954) |
+| 17 Jun to 17 Jul 2024 | Installation work on the Seine quays, with partial closures, before the security perimeters (local, not used for the dates) | Paris Info, "Security perimeters and installation" (https://events.parisinfo.com/adherents/circulation_ceremonie_d'ouverture_en.pdf) |

@@ -31,7 +31,9 @@ read_app_data <- function(path, default = NULL) {
 
 # ---- Shared reference tables (CSV) ------------------------------------------
 # Column types are set explicitly, so IDs stay character and dates stay Date.
-# The README documents these tables; this list is what the code enforces.
+# The README documents these tables. The types below are set for the named columns.
+# A missing file or a missing column is reported by shared_problems() and stops the
+# app with an error page (see app.R); an extra column is read with a guessed type.
 shared_specs <- list(
   heatwave_events = readr::cols(
     event_id = "c", label = "c", case = "c", start_date = "D", end_date = "D",
@@ -42,8 +44,9 @@ shared_specs <- list(
     date = "D", year = "i", month = "i", iso_week = "i", weekday = "i",
     is_weekend = "l", is_public_holiday = "l", holiday_name = "c",
     school_holiday = "l", is_bridge_day = "l",
-    alert_level = "c", heatwave_official = "l", heatwave_t30 = "l",
-    event_id = "c", day_type = "c"
+    alert_level = "c", alert_hours_orange_plus = "i", alert_known = "l", tmax_c = "d",
+    heatwave_official = "l", heatwave_t30 = "l",
+    event_id = "c", case = "c", day_type = "c"
   ),
   events = readr::cols(
     date_start = "D", date_end = "D", name = "c", type = "c",
@@ -51,16 +54,8 @@ shared_specs <- list(
   )
 )
 
-# Zero-row tibble with the right column types for a shared table.
-empty_shared <- function(name) {
-  spec <- shared_specs[[name]]
-  header <- paste0(paste(names(spec$cols), collapse = ","), "\n")
-  readr::read_csv(I(header), col_types = spec, progress = FALSE)
-}
-
-# Read app/data/shared/<name>.csv. While the file does not exist yet (early in
-# the project) an empty table with the right columns is returned, so every
-# module can already be written against the final structure.
+# Read app/data/shared/<name>.csv. A missing file is an error (use shared_problems()
+# first to get a readable list of what is wrong).
 read_shared_csv <- function(name) {
   if (is.null(shared_specs[[name]])) {
     stop("Unknown shared table: ", name, call. = FALSE)
@@ -68,29 +63,71 @@ read_shared_csv <- function(name) {
   key <- paste0("shared/", name, ".csv")
   if (!is.null(.data_cache[[key]])) return(.data_cache[[key]])
   full <- app_data_path("shared", paste0(name, ".csv"))
-  if (!file.exists(full)) return(empty_shared(name))
+  if (!file.exists(full)) stop("Shared data file not found: ", full, call. = FALSE)
   .data_cache[[key]] <- readr::read_csv(
     full, col_types = shared_specs[[name]], progress = FALSE
   )
   .data_cache[[key]]
 }
 
-empty_weather <- function() {
-  dplyr::tibble(
-    date = as.Date(character()), station_id = character(),
-    tmax_c = double(), tmin_c = double(), tmean_c = double(),
-    precip_mm = double()
+# What is wrong with the shared files, as a character vector (empty when all is well):
+# files that do not exist, columns missing from a file, a `days` table without rows.
+shared_problems <- function() {
+  problems <- character()
+  for (name in names(shared_specs)) {
+    full <- app_data_path("shared", paste0(name, ".csv"))
+    if (!file.exists(full)) {
+      problems <- c(problems, paste0("Missing file: ", full))
+      next
+    }
+    header <- tryCatch(
+      names(readr::read_csv(full, n_max = 0, col_types = readr::cols(.default = "c"),
+                            progress = FALSE)),
+      error = function(e) NULL
+    )
+    if (is.null(header)) {
+      problems <- c(problems, paste0("Cannot read file: ", full))
+      next
+    }
+    absent <- setdiff(names(shared_specs[[name]]$cols), header)
+    if (length(absent)) {
+      problems <- c(problems, paste0(full, ": missing column(s) ", paste(absent, collapse = ", ")))
+    }
+  }
+  weather <- app_data_path("shared", "weather_daily.rds")
+  if (!file.exists(weather)) problems <- c(problems, paste0("Missing file: ", weather))
+  if (!length(problems)) {
+    if (nrow(read_shared_csv("days")) == 0) {
+      problems <- c(problems, paste0(app_data_path("shared", "days.csv"), " has no rows"))
+    }
+  }
+  problems
+}
+
+# The page shown instead of the app when the shared data cannot be loaded.
+data_error_page <- function(problems) {
+  bslib::page_fluid(
+    title = "Heatwaves and mobility in Île-de-France",
+    shiny::div(
+      class = "alert alert-danger mt-4", role = "alert",
+      shiny::h4("The app cannot start: the shared data files are not usable"),
+      shiny::tags$ul(lapply(problems, shiny::tags$li)),
+      shiny::p("Run pipeline/shared/07_make_days.R and commit app/data/shared/ ",
+               "(see the README, section \"Shared data files\").")
+    )
   )
 }
 
-# Load everything D provides to the modules. Called once in app.R.
+# Load everything D provides to the modules. Called once in app.R. Stops with an
+# error (listing every problem) when a shared file is missing or has missing columns.
 load_shared_data <- function() {
+  problems <- shared_problems()
+  if (length(problems)) stop(paste(problems, collapse = "\n"), call. = FALSE)
   list(
     heatwave_events = read_shared_csv("heatwave_events"),
     days            = read_shared_csv("days"),
     events          = read_shared_csv("events"),
-    weather         = read_app_data("shared/weather_daily.rds",
-                                    default = empty_weather())
+    weather         = read_app_data("shared/weather_daily.rds")
   )
 }
 
@@ -99,17 +136,21 @@ load_shared_data <- function() {
 #   shared$heatwave_events, shared$days, shared$events, shared$weather
 #   All of them can be joined to `days` on `date`.
 # Reactives (call them with parentheses inside the module server):
-#   shared$event()          selected event_id, or "all"
-#   shared$selected_days()  the rows of `days` that belong to the selected event
-#                           (event_id equal to it): its heatwave days and, once the
-#                           baseline rule is decided, its baseline days. With "all",
-#                           the rows of every event. Use shared$days for every day.
+#   shared$event()          the selection in the sidebar: an event_id, or "main" (the events
+#                           of the main case, 2025; the default), "extra" (the other
+#                           events, 2024) or "all" (every event)
+#   shared$selected_days()  the rows of `days` that belong to the selection (event_id equal
+#                           to it, or `case` equal to it for "main" and "extra"): their
+#                           heatwave days and baseline days, told apart by `day_type`.
+#                           Use shared$days for every day.
 make_shared <- function(data, event) {
   selected_days <- shiny::reactive({
     ev <- event()
     d <- data$days
     if (is.null(ev) || !nzchar(ev) || identical(ev, "all")) {
       d[!is.na(d$event_id), , drop = FALSE]
+    } else if (ev %in% c("main", "extra")) {
+      d[d$case %in% ev, , drop = FALSE]
     } else {
       d[d$event_id %in% ev, , drop = FALSE]
     }
@@ -117,11 +158,26 @@ make_shared <- function(data, event) {
   c(data, list(event = event, selected_days = selected_days))
 }
 
-# Choices for the sidebar event selector.
+# Choices for the sidebar event selector: the cases first (main = 2025, the default;
+# extra = 2024; all), then each single event.
 event_choices <- function(heatwave_events) {
   if (nrow(heatwave_events) == 0) return(c("All events" = "all"))
-  c("All events" = "all",
-    stats::setNames(heatwave_events$event_id,
-                    dplyr::coalesce(heatwave_events$label,
-                                    heatwave_events$event_id)))
+  case_label <- function(case, title) {
+    yrs <- sort(unique(format(heatwave_events$start_date[heatwave_events$case %in% case], "%Y")))
+    if (length(yrs)) paste0(title, " (", paste(yrs, collapse = ", "), ")") else NULL
+  }
+  cases <- character()
+  for (k in c("main", "extra")) {
+    lbl <- case_label(k, if (k == "main") "Main case" else "Extra case")
+    if (!is.null(lbl)) cases[lbl] <- k
+  }
+  cases["All events"] <- "all"
+  singles <- stats::setNames(heatwave_events$event_id,
+                             dplyr::coalesce(heatwave_events$label, heatwave_events$event_id))
+  list("Cases" = cases, "Single event" = singles)
+}
+
+# The event selected when the app starts: the main case.
+default_event <- function(heatwave_events) {
+  if (any(heatwave_events$case %in% "main")) "main" else "all"
 }

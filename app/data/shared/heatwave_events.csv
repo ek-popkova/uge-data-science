@@ -1,4 +1,4 @@
 "event_id","label","case","start_date","end_date","n_days","max_alert_level","peak_tmax_c","definition","notes"
-"2024-hw1","Heatwave 12-13 Aug 2024","extra",2024-08-12,2024-08-13,2,"orange",37.1,"orange or red heat alert for Paris (Meteo-France)",
-"2025-hw1","Heatwave 29 Jun - 2 Jul 2025","main",2025-06-29,2025-07-02,4,"red",38.1,"orange or red heat alert for Paris (Meteo-France)",
-"2025-hw2","Heatwave 12-15 Aug 2025","main",2025-08-12,2025-08-15,4,"orange",35.2,"orange or red heat alert for Paris (Meteo-France)",
+"2024-hw1","Heatwave 12 Aug 2024","extra",2024-08-12,2024-08-12,1,"orange",37.1,"at least 12 h of orange or red heat alert for Paris on a day that is not a public holiday (Meteo-France)",
+"2025-hw1","Heatwave 29 Jun - 2 Jul 2025","main",2025-06-29,2025-07-02,4,"red",38.1,"at least 12 h of orange or red heat alert for Paris on a day that is not a public holiday (Meteo-France)",
+"2025-hw2","Heatwave 12-14 Aug 2025","main",2025-08-12,2025-08-14,3,"orange",35.2,"at least 12 h of orange or red heat alert for Paris on a day that is not a public holiday (Meteo-France)",

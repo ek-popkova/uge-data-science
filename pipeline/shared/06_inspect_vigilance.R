@@ -237,8 +237,12 @@ if (nrow(extra) == 0) {
   close(.tmp_con)
   if (.run_ok) {
     dir.create(dirname(check_file), recursive = TRUE, showWarnings = FALSE)
-    file.copy(.tmp_out, check_file, overwrite = TRUE)
-    message("\nOutput saved to ", check_file)
+    if (isTRUE(file.copy(.tmp_out, check_file, overwrite = TRUE))) {
+      message("\nOutput saved to ", check_file)
+    } else {
+      warning("Could not save the output to ", check_file,
+              " (is the file open in another program?)", call. = FALSE)
+    }
   }
   unlink(.tmp_out)
 })

@@ -22,11 +22,11 @@ overview_ui <- function(id) {
     bslib::layout_columns(
       col_widths = c(4, 4, 4),
       bslib::value_box(
-        title = "Heatwave days (selected event)",
+        title = "Heatwave days (selection)",
         value = shiny::textOutput(ns("n_heatwave"))
       ),
       bslib::value_box(
-        title = "Baseline days (selected event)",
+        title = "Baseline days (selection)",
         value = shiny::textOutput(ns("n_baseline"))
       ),
       bslib::value_box(
@@ -43,11 +43,9 @@ overview_ui <- function(id) {
 
 overview_server <- function(id, shared) {
   shiny::moduleServer(id, function(input, output, session) {
-    # Baseline days stay at 0 until the baseline rule is decided (day_type is empty).
-    output$n_heatwave <- shiny::renderText(sum(shared$selected_days()$heatwave_official))
-    output$n_baseline <- shiny::renderText(
-      sum(shared$selected_days()$day_type == "baseline", na.rm = TRUE)
-    )
+    n_type <- function(type) sum(shared$selected_days()$day_type %in% type)
+    output$n_heatwave <- shiny::renderText(n_type("heatwave"))
+    output$n_baseline <- shiny::renderText(n_type("baseline"))
     output$n_events   <- shiny::renderText(nrow(shared$heatwave_events))
   })
 }

@@ -1,4 +1,4 @@
-# pipeline/shared/07_make_days.R, run on 2026-11-28 23:24 CET
+# pipeline/shared/07_make_days.R, run on 2026-11-29 10:26 CET
 # R version 4.6.2 (2026-10-29 ucrt)
 
 Reading 820 bulletins ...
@@ -7,18 +7,44 @@ Reading 820 bulletins ...
 Rows: 244 (expected 244) | duplicated dates: 0 
 Days without any alert information (set to green): 28 
 Days with alert information for only part of the 24 hours: 2 
+alert_known = FALSE on 30 days
 
-Alert level per year (rows: year, columns: level):
+Alert level per year (rows: year, columns: level; highest colour of the day):
       level
 year   green yellow orange red
   2024   116      4      2   0
   2025   109      5      6   2
 
-Official heatwave (orange/red) vs temperature rule (tmax >= 30 on 3+ days in a row), number of days:
+Days with at least one hour of orange or red (heatwave_official needs 12 hours and no public holiday):
+       date alert_level alert_hours_orange_plus is_public_holiday
+ 2024-08-12      orange                      12             FALSE
+ 2024-08-13      orange                       6             FALSE
+ 2025-06-29      orange                      12             FALSE
+ 2025-06-30      orange                      24             FALSE
+ 2025-07-01         red                      24             FALSE
+ 2025-07-02         red                      22             FALSE
+ 2025-08-12      orange                      12             FALSE
+ 2025-08-13      orange                      24             FALSE
+ 2025-08-14      orange                      24             FALSE
+ 2025-08-15      orange                       6              TRUE
+ heatwave_official
+              TRUE
+             FALSE
+              TRUE
+              TRUE
+              TRUE
+              TRUE
+              TRUE
+              TRUE
+              TRUE
+             FALSE
+Days with enough orange/red hours that are dropped because they are public holidays: none 
+
+Official heatwave vs temperature rule (tmax >= 30 on 3+ days in a row), number of days:
         t30
 official FALSE TRUE
-   FALSE   219   15
-   TRUE      2    8
+   FALSE   220   16
+   TRUE      1    7
 
 Weekend / public holiday / school holiday / bridge days: 71 / 5 / 116 / 1 
 Public holidays in the period: 2024-07-14 14 juillet; 2024-08-15 Assomption; 2025-06-09 Lundi de Pentecôte; 2025-07-14 14 juillet; 2025-08-15 Assomption 
@@ -27,11 +53,47 @@ School holidays: 2024-07-06 to 2024-09-01 (2024) and 2025-07-05 to 2025-08-31 (2
 
 == heatwave_events.csv ==
  event_id  case start_date   end_date n_days max_alert_level peak_tmax_c
- 2024-hw1 extra 2024-08-12 2024-08-13      2          orange        37.1
+ 2024-hw1 extra 2024-08-12 2024-08-12      1          orange        37.1
  2025-hw1  main 2025-06-29 2025-07-02      4             red        38.1
- 2025-hw2  main 2025-08-12 2025-08-15      4          orange        35.2
+ 2025-hw2  main 2025-08-12 2025-08-14      3          orange        35.2
 
-Sante publique France orange/red dates not found in days.csv: none 
+Sante publique France orange/red dates with at least one orange/red hour in days.csv: 10 of 10 
+Those that are not heatwave days (fewer than 12 hours, or a public holiday): 2024-08-13, 2025-08-15
+Sante publique France dates with no orange/red hour at all: none 
 Official heatwave days not on that list: none 
+
+== Heatwave and baseline days per event ==
+Baseline: same year, up to 3 weeks before and after, same weekdays as the heatwave days,
+same school-holiday status, no public holiday, known green alert, tmax below 30, not inside a period of events.csv:
+  2024-07-15 to 2024-07-25  Paris 2024 Olympic Games: run-up (Olympic lanes from 15 Jul; Seine security perimeters and Olympic Village from 18 Jul)
+  2024-07-26 to 2024-08-11  Paris 2024 Olympic Games
+  2024-08-28 to 2024-09-08  Paris 2024 Paralympic Games
+Days left after each condition (conditions are applied in this order):
+         window same_weekday same_school_status no_public_holiday
+2024-hw1     42            6                  5                 5
+2025-hw1     42           24                 12                11
+2025-hw2     42           18                 15                15
+         green_and_known tmax_below_30 outside_events
+2024-hw1               5             3              2
+2025-hw1               9             8              8
+2025-hw2              15            15             15
+ event_id heatwave_days baseline_days before after tmax_heatwave_mean
+ 2024-hw1             1             2      0     2               37.1
+ 2025-hw1             4             8      8     0               34.4
+ 2025-hw2             3            15      9     6               33.4
+ tmax_baseline_mean tmax_baseline_max
+               24.0              24.5
+               26.0              29.6
+               24.9              29.9
+Days that qualified for two events (given to the nearer one): 0 
+
+Baseline days of 2024-hw1:
+  Mon 19 Aug, Mon 26 Aug
+
+Baseline days of 2025-hw1:
+  Sun 08 Jun, Tue 10 Jun, Wed 11 Jun, Sun 15 Jun, Mon 16 Jun, Tue 17 Jun, Wed 18 Jun, Mon 23 Jun
+
+Baseline days of 2025-hw2:
+  Tue 22 Jul, Wed 23 Jul, Thu 24 Jul, Tue 29 Jul, Wed 30 Jul, Thu 31 Jul, Tue 05 Aug, Wed 06 Aug, Thu 07 Aug, Tue 19 Aug, Wed 20 Aug, Thu 21 Aug, Tue 26 Aug, Wed 27 Aug, Thu 28 Aug
 
 Written: app/data/shared/days.csv and app/data/shared/heatwave_events.csv 

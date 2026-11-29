@@ -42,6 +42,9 @@ wanted <- c("NUM_POSTE", "NOM_USUEL", "AAAAMMJJ",
             "TX", "TN", "TM", "RR", "QTX", "QTN", "QTM", "QRR")
 header <- names(utils::read.csv(gzfile(weather_files[2]), sep = ";", nrows = 1,
                                 check.names = FALSE))
+# The column classes below come from this header and are applied to both files.
+stopifnot(identical(header, names(utils::read.csv(gzfile(weather_files[1]), sep = ";", nrows = 1,
+                                                  check.names = FALSE))))
 classes <- ifelse(header %in% wanted, NA, "NULL")   # NA = let R guess, "NULL" = skip
 classes[header %in% c("NUM_POSTE", "NOM_USUEL", "AAAAMMJJ")] <- "character"
 

@@ -112,7 +112,7 @@ p <- list_snapshots(probe_day)
 if (!p$ok || length(p$snapshots) == 0) {
   message("\nThe page ", p$url, "\ndid not give a list of bulletin folders (HHMMSS).")
   if (nzchar(p$text)) {
-    message("Start of what came back (please send this to Claude):\n",
+    message("Start of what came back from the address:\n",
             substr(p$text, 1, 800))
   } else {
     message("Nothing could be downloaded from that address (no internet, or the ",
@@ -126,7 +126,7 @@ has_carte <- vapply(probe, function(x) !is.na(x$name), logical(1))
 message("  Folders with a CARTE_EXTERNE .json file: ", sum(has_carte), " of ", length(has_carte))
 if (!any(has_carte)) {
   message("\nNo bulletin folder of that day contains a CARTE_EXTERNE .json file.")
-  message("What the first folders contain (please send this to Claude):")
+  message("What the first folders contain:")
   for (k in seq_len(min(3, length(probe)))) {
     message("  ", p$snapshots[k], ": ",
             if (is.null(probe[[k]]$links)) "(page not readable)" else
