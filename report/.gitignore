@@ -1,0 +1,16 @@
+# The build writes the PDF and every intermediate file to build/
+build/
+
+# Leftovers if the report is compiled without latexmk (e.g. pdflatex by hand)
+*.aux
+*.bbl
+*.blg
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+texput.log

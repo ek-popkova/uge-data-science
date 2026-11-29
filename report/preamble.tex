@@ -1,0 +1,61 @@
+%% ---------------------------------------------------------------------------
+%% Packages, page layout and macros.
+%% Text goes in chapters/, title/authors/course in main.tex.
+%% ---------------------------------------------------------------------------
+
+%% Fonts and language
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+
+%% Page layout
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\onehalfspacing
+\emergencystretch=2em % long file and column names in monospace
+
+%% Math
+\usepackage{amsmath, amssymb}
+
+%% Figures and tables
+\usepackage{graphicx}
+\graphicspath{{figures/}} % \includegraphics{weather_tmax_montsouris} -> figures/weather_tmax_montsouris.png
+\usepackage{float}        % [H] = exactly here
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+%% R code listings
+\usepackage{listings}
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{gray},
+  stringstyle=\color{green!40!black},
+}
+
+%% Links: hyperref late, cleveref right after it
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise, noabbrev]{cleveref} % \cref{fig:x} -> "Figure 1"
+
+%% ---------------------------------------------------------------------------
+%% Macros
+%% ---------------------------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}} % visible in the PDF
+\newcommand{\code}[1]{\texttt{#1}}       % files, functions, R objects
+\newcommand{\col}[1]{\texttt{#1}}        % column names: \col{day_type}
+\newcommand{\pkg}[1]{\textsf{#1}}        % R packages: \pkg{shiny}
+\newcommand{\ui}[1]{\textsf{\textbf{#1}}}  % dashboard tabs and controls: \ui{Overview}
+\newcommand{\idf}{Île-de-France}
+\newcommand{\degC}{\,\textdegree C}       % 30\degC

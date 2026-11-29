@@ -1,0 +1,34 @@
+%% Title page built in LaTeX (no cover image or PDF to keep up to date).
+%% All the values come from the commands at the top of main.tex.
+\makeatletter
+\newcommand{\tp@empty}{} % same kind of macro as an empty \newcommand, so \ifx can compare them
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\large \institution\par}
+  \vspace{0.2cm}
+  {\large \coursename\par}
+  \vspace{0.2cm}
+  {\normalsize \eventname\par}
+  \vspace{3cm}
+  {\Huge\bfseries \reporttitle\par}
+  \vspace{0.8cm}
+  {\Large \reportsubtitle\par}
+  \vspace{2.5cm}
+  % \and only works inside \maketitle: here it becomes a line break (set before the
+  % tabular, otherwise the change would only last for the first cell).
+  {\large \renewcommand{\and}{\\}\begin{tabular}[t]{c}\@author\end{tabular}\par}
+  \vfill
+  {\large \academicyear\par}
+  \vspace{0.3cm}
+  {\normalsize \@date\par}
+  \ifx\repourl\tp@empty\else
+    \vspace{0.5cm}
+    {\small Code: \url{\repourl}\par}
+  \fi
+  \ifx\dashboardurl\tp@empty\else
+    \vspace{0.2cm}
+    {\small Dashboard: \url{\dashboardurl}\par}
+  \fi
+\end{titlepage}
+\makeatother

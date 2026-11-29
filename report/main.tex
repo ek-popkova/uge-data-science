@@ -1,0 +1,75 @@
+%% ---------------------------------------------------------------------------
+%% Heatwaves and mobility in Île-de-France -- group report
+%%
+%% How to build: see report/README.md
+%%   .\build.ps1   (Windows PowerShell)
+%%   ./build.sh    (Linux, macOS, Git Bash)
+%% The PDF is written to build/main.pdf
+%% ---------------------------------------------------------------------------
+
+\documentclass[a4paper, 11pt]{article}
+
+\input{preamble}
+
+%% ---------------------------------------------------------------------------
+%% TITLE PAGE DATA -- change these lines only
+%% ---------------------------------------------------------------------------
+\newcommand{\reporttitle}{Heatwaves and Mobility\\in Île-de-France}
+\newcommand{\reportsubtitle}{How the 2025 heatwaves changed the way people travel}
+\newcommand{\coursename}{Data Science Visualisation} % TODO: check the official course name
+\newcommand{\institution}{Université Gustave Eiffel}
+\newcommand{\eventname}{Hackathon Mobilités 2026 -- Challenge 1: mobility and climate adaptation}
+\newcommand{\academicyear}{2026/2027}
+\newcommand{\repourl}{https://github.com/ek-popkova/uge-data-science} % empty = not shown
+\newcommand{\dashboardurl}{} % TODO: Posit Connect Cloud URL of the dashboard; empty = not shown
+
+\title{\reporttitle}
+\author{%
+  TODO Member A (public transport) \and
+  TODO Member B (road traffic) \and
+  TODO Member C (supply and territories) \and
+  Ekaterina Popkova (foundation and dashboard)%
+}
+\date{\today}
+
+\hypersetup{pdftitle={Heatwaves and Mobility in Île-de-France}}
+
+\begin{document}
+
+\pagenumbering{roman} % front matter numbered i, ii, ...
+\input{frontmatter/titlepage}
+\setcounter{page}{2} % the titlepage environment restarts at 1; keeps page labels unique
+
+\input{chapters/00_abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic} % the body starts at page 1
+
+%% ---------------------------------------------------------------------------
+%% CHAPTERS -- one file each, in reading order
+%% (put % in front of a line to leave that chapter out of the PDF)
+%% ---------------------------------------------------------------------------
+\input{chapters/01_introduction}
+\input{chapters/02_data}
+\input{chapters/03_method}
+\input{chapters/04_results}
+\input{chapters/05_dashboard}
+\input{chapters/06_conclusions_limitations}
+\input{chapters/07_team_ai_usage}
+
+%% ---------------------------------------------------------------------------
+%% REFERENCES
+%% ---------------------------------------------------------------------------
+\bibliographystyle{IEEEtran}
+\bibliography{bibliography/references}
+
+%% ---------------------------------------------------------------------------
+%% APPENDICES
+%% ---------------------------------------------------------------------------
+\appendix
+\input{chapters/A_appendix}
+
+\end{document}
