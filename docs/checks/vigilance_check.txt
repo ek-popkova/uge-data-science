@@ -1,4 +1,4 @@
-# pipeline/shared/06_inspect_vigilance.R, run on 2026-11-28 23:24 CET
+# pipeline/shared/06_inspect_vigilance.R, run on 2026-11-29 16:20 CET
 # R version 4.6.2 (2026-10-29 ucrt)
 
 820 bulletin files in data-raw/shared/vigilance 
@@ -76,3 +76,34 @@ Runs of consecutive days at yellow or higher:
 
 Expected days matched: 12 of 12 
 No other orange/red day in June-September 2024 and 2025.
+
+== 6. The 8 departements of Ile-de-France compared with Paris ==
+Days per departement (June-September 2024 and 2025), and days that differ from Paris:
+ departement days_with_orange_or_red days_with_12h_or_more
+          75                      10                     8
+          77                      10                     8
+          78                      10                     8
+          91                      10                     8
+          92                      10                     8
+          93                      10                     8
+          94                      10                     8
+          95                      10                     8
+ orange_red_hours_differ_from_Paris highest_level_differs_from_Paris
+                                  0                                0
+                                  0                                0
+                                  0                                1
+                                  0                                0
+                                  0                                0
+                                  0                                0
+                                  0                                0
+                                  0                                2
+
+Days where the highest level is not the same in every departement: 2 
+        day     75     77     78     91     92     93     94    95
+ 2025-06-25 yellow yellow  green yellow yellow yellow yellow green
+ 2025-06-28 yellow yellow yellow yellow yellow yellow yellow green
+Days where the orange/red status differs between departements: 0 
+Baseline days in days.csv: 25 | of which yellow or higher in any departement: 0 
+Heatwave days in days.csv: 8 | of which with at least 12 h of orange/red in every departement: 8 
+
+Same orange and red hours as Paris in every departement: TRUE 
