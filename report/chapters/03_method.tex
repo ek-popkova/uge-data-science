@@ -1,0 +1,38 @@
+\section{Method}\label{sec:method}
+
+\subsection{Comparison design}\label{sec:design}
+\todo{Heatwave days compared with baseline days of the same event (same weekdays, same period of the
+summer, no holidays); why this is used rather than a simple ``hot vs. not hot'' split.}
+
+\subsection{Indicators}\label{sec:indicators}
+\todo{One indicator per part, and how it is computed.}
+\begin{table}[H]
+  \centering
+  \caption{Indicators used in the report and the dashboard.}
+  \label{tab:indicators}
+  \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \toprule
+    Part & Indicator & Definition \\
+    \midrule
+    A & -- & \todo{} \\
+    B & -- & \todo{} \\
+    C & -- & \todo{} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Headline result per event}\label{sec:headline}
+\todo{The change on heatwave days relative to baseline days, in \% of the baseline, with the
+number of heatwave days it rests on. Give the formula.}
+\begin{equation}
+  \Delta = 100 \times \frac{\bar{y}_{\text{heatwave}} - \bar{y}_{\text{baseline}}}{\bar{y}_{\text{baseline}}}
+  \label{eq:change}
+\end{equation}
+
+\subsection{Visualisation choices}\label{sec:vis-choices}
+\todo{Why every tab shows the whole summer day by day, the shared colours for heatwave, baseline and
+other days, choice of chart types (time series, hourly profiles, maps), accessibility.}
+
+\subsection{Tools}\label{sec:tools}
+\todo{R~\cite{r-core}, \pkg{shiny}~\cite{shiny}, \pkg{ggplot2}~\cite{ggplot2}, \pkg{plotly}, \pkg{leaflet},
+\pkg{sf}; package versions fixed with \pkg{renv}.}

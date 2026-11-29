@@ -1,0 +1,67 @@
+\section{Data}\label{sec:data}
+
+\subsection{Organisation of the data folders}\label{sec:data-folders}
+\todo{Explain the path of a dataset through the repository, from download to dashboard.}
+
+\begin{table}[H]
+  \centering
+  \caption{Where the data lives in the repository.}
+  \label{tab:data-folders}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    Folder & Content \\
+    \midrule
+    \code{data-raw/<part>/}  & \todo{raw downloads; not committed} \\
+    \code{pipeline/<part>/}  & \todo{R scripts that turn raw files into app tables} \\
+    \code{app/data/shared/}  & \todo{days, heatwave events, events, weather (part D)} \\
+    \code{app/data/<part>/}  & \todo{processed \code{.rds} tables of A, B and C, with a data dictionary} \\
+    \code{docs/}             & \todo{sources, LLM links, saved output of the check scripts} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Sources}\label{sec:sources}
+\todo{One paragraph per dataset: producer, content, coverage, licence, download date
+(details in \code{docs/SOURCES.md} and \code{docs/sources\_<part>.md}).}
+
+\paragraph{Weather and heat alerts (shared).}
+\todo{Daily weather from Météo-France~\cite{meteofrance-quot}, heat alert archive, public
+holidays~\cite{etalab-feries}, school calendar~\cite{men-calendrier}.}
+
+\paragraph{Public transport (A).}
+\todo{}
+
+\paragraph{Road traffic (B).}
+\todo{}
+
+\paragraph{Transport supply and territories (C).}
+\todo{}
+
+\subsection{Study period and heatwave days}\label{sec:days}
+\todo{Study period, main case and extra case, the official heatwave definition and the
+temperature-based second flag, how the baseline days are chosen.}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{weather_tmax_montsouris}
+  \caption{\todo{Caption: daily maximum temperature at Paris-Montsouris over the study period.}}
+  \label{fig:tmax}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Heatwave events and their baseline days.}
+  \label{tab:events}
+  \begin{tabular}{@{}lllcc@{}}
+    \toprule
+    Event & Case & Dates & Heatwave days & Baseline days \\
+    \midrule
+    -- & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\todo{Fill in from \code{app/data/shared/heatwave\_events.csv}.}
+
+\subsection{Processing and data quality}\label{sec:processing}
+\todo{From raw files to daily tables: time zones and the meaning of ``a day'', aggregation,
+checks done by the template scripts and saved in \code{docs/checks/}, missing values and how they are handled.}
