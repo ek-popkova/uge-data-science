@@ -3049,13 +3049,25 @@
   },
   "files": {
     "app.R": {
-      "checksum": "fca8ae3a2b8391e5f4abb20caff0a041"
+      "checksum": "674c55719e2741fb8f717946e34739d2"
     },
     "data/road/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
     },
     "data/shared/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "data/shared/days.csv": {
+      "checksum": "7ee69b58bd97b4f1fec78aab246b6184"
+    },
+    "data/shared/events.csv": {
+      "checksum": "cc41a5f3e61507239887bdfc00cf1d5a"
+    },
+    "data/shared/heatwave_events.csv": {
+      "checksum": "fd72cdfbca08c7be27e656d3347da0cc"
+    },
+    "data/shared/weather_daily.rds": {
+      "checksum": "6263536ea032f2d90a4849e4d40d2ea7"
     },
     "data/supply/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
@@ -3064,22 +3076,25 @@
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
     },
     "R/mod_overview.R": {
-      "checksum": "bc193dfebf71f3caab7e741e7f14ef8f"
+      "checksum": "f0b3add3f25d15eae1ea28a3fd8d8f83"
     },
     "R/mod_road.R": {
-      "checksum": "e23df7879a622b3543cfddc610594491"
+      "checksum": "f3b46f90bc5ddb14ef7e7e4605c2e209"
     },
     "R/mod_supply.R": {
-      "checksum": "bc2dbf7d2d57d363158e05730441224b"
+      "checksum": "c6ff055e68a2b3efea76a41fe33416d3"
     },
     "R/mod_transit.R": {
-      "checksum": "8987e360510bb06fc92eab1be70c536f"
+      "checksum": "858c7c0a72d5a5db1f2e6c258e6785c7"
     },
     "R/utils_data.R": {
-      "checksum": "620a66769dfe951129fbac1929f08b80"
+      "checksum": "f9b61e599b5b0ebcac1b168d364d8a1a"
+    },
+    "R/utils_modules.R": {
+      "checksum": "726c07b013f2f3c94a89c1e38ff03ed0"
     },
     "R/utils_theme.R": {
-      "checksum": "ea4889e9cfe91a9b417551f993d3bea4"
+      "checksum": "2f8dc2f805384302dbe55b9fba81b829"
     },
     "www/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"

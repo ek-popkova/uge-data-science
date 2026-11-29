@@ -1,0 +1,78 @@
+# pipeline/shared/06_inspect_vigilance.R, run on 2026-11-28 23:24 CET
+# R version 4.6.2 (2026-10-29 ucrt)
+
+820 bulletin files in data-raw/shared/vigilance 
+
+== 1. Structure of 20250701_200424.json ==
+Top-level fields: product, meta 
+Fields inside 'product': warning_type, type_cdp, version_vigilance, version_cdp, update_time, domain_id, global_max_color_id, periods 
+update_time: 2025-07-01T20:04:24Z   domain_id: FRA   global_max_color_id: 4 
+period J: 2025-07-01T20:00:00Z to 2025-07-01T22:00:00Z | 123 domain entries | fields: echeance, begin_validity_time, end_validity_time, text_items, timelaps, max_count_items, per_phenomenon_items
+period J1: 2025-07-01T22:00:00Z to 2025-07-02T22:00:00Z | 123 domain entries | fields: echeance, begin_validity_time, end_validity_time, text_items, timelaps, max_count_items, per_phenomenon_items
+Domain ids (first period): 10 11 12 13 14 15 16 17 18 19 ... 7610 5010 8010 8510 1310 2210
+Paris ('75') present: TRUE
+
+== 2. Paris (75), phenomenon 6 (canicule) in the same file ==
+ echeance                begin                  end color
+        J 2025-07-01 20:00 UTC 2025-07-01 22:00 UTC     4
+       J1 2025-07-01 22:00 UTC 2025-07-02 04:00 UTC     4
+       J1 2025-07-02 04:00 UTC 2025-07-02 20:00 UTC     3
+       J1 2025-07-02 20:00 UTC 2025-07-02 22:00 UTC     1
+
+== 3. All bulletins ==
+Bulletins read: 820 
+Bulletins with a canicule timeline for Paris: 731 | without: 89 
+Timeline items found: 1495  (periods: J, J1 )
+Colours seen for Paris: 1 2 3 4 
+Items whose start or end is not on a full hour: 21 
+
+== 4. Alert level of Paris per day ==
+Days without any information: 28 of 244 
+Days with fewer than 24 hours covered: 30 
+Bulletins per day: min 2  median 3  max 9 
+
+Days per level (rows: year, columns: level):
+      level
+year   green yellow orange red
+  2024   102      4      2   0
+  2025    95      5      6   2
+
+Runs of consecutive days at yellow or higher:
+      start        end n_days max_level orange_or_red_days
+ 2024-07-30 2024-08-01      3    yellow                  0
+ 2024-08-11 2024-08-13      3    orange                  2
+ 2025-06-21 2025-06-22      2    yellow                  0
+ 2025-06-25 2025-06-25      1    yellow                  0
+ 2025-06-28 2025-07-02      5       red                  4
+ 2025-08-11 2025-08-15      5    orange                  4
+
+== 5. Check against the alert dates in the Sante publique France bulletins ==
+        day expected level_name   ok n_bulletins
+ 2024-08-12   orange     orange TRUE           3
+ 2024-08-13   orange     orange TRUE           4
+ 2025-06-28   yellow     yellow TRUE           2
+ 2025-06-29   orange     orange TRUE           2
+ 2025-06-30   orange     orange TRUE           2
+ 2025-07-01      red        red TRUE           3
+ 2025-07-02   orange        red TRUE           4
+ 2025-08-11   yellow     yellow TRUE           2
+ 2025-08-12   orange     orange TRUE           2
+ 2025-08-13   orange     orange TRUE           6
+ 2025-08-14   orange     orange TRUE           4
+ 2025-08-15   orange     orange TRUE           3
+                                note
+                              orange
+                              orange
+                              yellow
+                              orange
+                              orange
+                       red from noon
+ red until 06:00, orange until 22:00
+                              yellow
+                              orange
+                              orange
+                              orange
+       orange, ended during this day
+
+Expected days matched: 12 of 12 
+No other orange/red day in June-September 2024 and 2025.

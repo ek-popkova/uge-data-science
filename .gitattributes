@@ -1,0 +1,4 @@
+# Store text files with LF line endings in the repository, whatever the OS of the author.
+* text=auto eol=lf
+*.rds binary
+*.png binary
