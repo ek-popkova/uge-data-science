@@ -3049,7 +3049,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "4c2185d3e25d583f8744699f01e7ecff"
+      "checksum": "674c55719e2741fb8f717946e34739d2"
     },
     "data/road/.gitkeep": {
       "checksum": "d41d8cd98f00b204e9800998ecf8427e"
@@ -3079,16 +3079,19 @@
       "checksum": "f0b3add3f25d15eae1ea28a3fd8d8f83"
     },
     "R/mod_road.R": {
-      "checksum": "51b13824f47509d14ed0fd71457adc27"
+      "checksum": "f3b46f90bc5ddb14ef7e7e4605c2e209"
     },
     "R/mod_supply.R": {
-      "checksum": "ad2533d15b20811aeefb300f7d7f663e"
+      "checksum": "c6ff055e68a2b3efea76a41fe33416d3"
     },
     "R/mod_transit.R": {
-      "checksum": "305372f7629ad20094da107588251fc0"
+      "checksum": "858c7c0a72d5a5db1f2e6c258e6785c7"
     },
     "R/utils_data.R": {
-      "checksum": "fe890088c488bdcd3436a61d76c3a9ae"
+      "checksum": "f9b61e599b5b0ebcac1b168d364d8a1a"
+    },
+    "R/utils_modules.R": {
+      "checksum": "726c07b013f2f3c94a89c1e38ff03ed0"
     },
     "R/utils_theme.R": {
       "checksum": "2f8dc2f805384302dbe55b9fba81b829"
