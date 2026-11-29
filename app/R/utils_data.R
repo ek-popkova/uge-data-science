@@ -143,6 +143,11 @@ load_shared_data <- function() {
 #                           to it, or `case` equal to it for "main" and "extra"): their
 #                           heatwave days and baseline days, told apart by `day_type`.
 #                           Use shared$days for every day.
+#   shared$summer_days()    the whole summer, one row per day, for the year(s) of the
+#                           selection (1 Jun-30 Sep), with the columns of `days`, plus
+#                           `in_selection` (TRUE for the days of selected_days()). Only
+#                           the selection is marked: `day_type` is "other" on every other
+#                           day (the original is still in shared$days). Use it for README rule 8.
 make_shared <- function(data, event) {
   selected_days <- shiny::reactive({
     ev <- event()
@@ -155,7 +160,16 @@ make_shared <- function(data, event) {
       d[d$event_id %in% ev, , drop = FALSE]
     }
   })
-  c(data, list(event = event, selected_days = selected_days))
+  summer_days <- shiny::reactive({
+    sel <- selected_days()
+    d <- data$days
+    years <- unique(lubridate::year(sel$date))
+    if (length(years)) d <- d[lubridate::year(d$date) %in% years, , drop = FALSE]
+    d$in_selection <- d$date %in% sel$date
+    d$day_type[!d$in_selection] <- "other"
+    d
+  })
+  c(data, list(event = event, selected_days = selected_days, summer_days = summer_days))
 }
 
 # Choices for the sidebar event selector: the cases first (main = 2025, the default;

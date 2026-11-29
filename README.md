@@ -6,6 +6,76 @@ Group project for the Data Science Visualisation course (Hackathon Mobilités 20
 
 **Deliverables:** a Shiny dashboard hosted on Posit Connect Cloud, this repository (R code), a written report, and the links to our LLM conversations.
 
+## Getting started (for A, B and C)
+
+Do steps 1 to 4 once. Then repeat steps 5 to 11 for every piece of work. `<part>` below is `transit` (A), `road` (B) or `supply` (C); the example branch name uses A's prefix, B uses `b/`, C uses `c/`.
+
+1. **Get access.** Send D your GitHub username so you are added to the repository, and install R 4.6.x, RStudio and Git.
+2. **Clone the repository and open the project.**
+   ```
+   git clone https://github.com/ek-popkova/uge-data-science.git
+   ```
+   Then open **`uge-data-science.Rproj`** in RStudio. The working directory is now the project root, which every script assumes. renv installs itself on the first open (this can take a minute).
+3. **Install the packages** at the exact versions of `renv.lock`, in the R console:
+   ```r
+   renv::restore()
+   ```
+4. **Run the app once**, to see that everything works:
+   ```r
+   shiny::runApp("app")
+   ```
+   Your tab already draws an example chart with **fake data**: one point per day for the whole summer, with the heatwave and baseline days of the selected event coloured. Switch the event in the sidebar to see how it changes. This chart is what your own data replaces (step 9).
+5. **Create a branch** from an up-to-date `main`, in the RStudio Terminal:
+   ```
+   git switch main
+   git pull
+   git switch -c a/validations-daily
+   ```
+   The name is `<a|b|c>/<topic>`. Never commit to `main`.
+6. **Put the raw data in `data-raw/<part>/`.** Create the folder if it does not exist. Its content is never committed (it is in `.gitignore`), so the others cannot see your downloads: write in your pipeline script where the file comes from, and add a row to `docs/SOURCES.md` (name, URL, download date, licence). If the file can be downloaded by a script, put that script in `pipeline/<part>/` too (see `pipeline/shared/01_download.R` for an example).
+7. **Write the pipeline script.** Copy `pipeline/<part>/00_template.R` to `pipeline/<part>/01_<what_it_makes>.R` and fill in the TODOs: read the raw file, turn timestamps into a Paris `date`, aggregate to one row per day (or per day and station, sensor or commune), keep only the days of `days.csv`. The template then checks the table (`date` is a Date, no duplicate rows, no dates outside the study period, IDs are character) and stops if something is wrong. Run it from the project root:
+   ```r
+   source("pipeline/transit/01_validations_day.R")
+   ```
+8. **Save the table as `.rds` in `app/data/<part>/`.** The template does this as its last step. Name it `<topic>_<grain>.rds` (for example `validations_station_day.rds`), keep it under about 25 MB (aggregate more if it is bigger) and follow the "Conventions" below. Add a short data dictionary in `app/data/<part>/README.md`: one line per column, with its type and meaning.
+9. **Use it in your module.** Open `app/R/mod_<part>.R`. The working example is there: delete `<part>_example_data()` and read your table instead:
+   ```r
+   transit_daily <- read_app_data("transit/validations_day.rds")
+   ```
+   The example joins your table to `shared$summer_days()` on `date` and plots the whole summer with the selection marked (rule 8). Rename the plotted column, set the axis labels, then add your own charts below it. Fill in the **Data & caveats** card.
+10. **Run the app and check it.** `shiny::runApp("app")`. Try every entry of the sidebar selector (Main case, Extra case, All events, and one single event), and look at the console for errors and warnings.
+11. **Commit, push and open a pull request.**
+    ```
+    git add pipeline/transit app/data/transit app/R/mod_transit.R docs/SOURCES.md
+    git commit -m "Add daily validations for A"
+    git push -u origin a/validations-daily
+    ```
+    On GitHub, open the pull request into `main` (GitHub offers a "Compare & pull request" button after the push). Say in it what the change adds and how to check it. D reviews and merges. If you installed a package, run `renv::snapshot()` first and tell D whether the app (not only a pipeline script) uses it.
+
+**Before you open the pull request**, check that:
+- the pipeline script runs from a fresh R session from the project root, and writes the `.rds` you committed;
+- the pull request only contains files of your part (`pipeline/<part>/`, `app/data/<part>/`, `app/R/mod_<part>.R`), your rows in `docs/SOURCES.md`, and `renv.lock` if you added a package;
+- your tab shows the whole-summer view of rule 8 and a filled **Data & caveats** card.
+
+**Staying in sync.** Update your branch from time to time, so you work with D's latest shared data:
+```
+git switch main
+git pull
+git switch a/validations-daily
+git merge main
+```
+Do not edit the shared files yourself (`app/app.R`, `app/R/utils_*.R`, `app/data/shared/`, `pipeline/shared/`, this README). If you need a new column or another change in them, tell D.
+
+**If something goes wrong**
+
+| What you see | What to do |
+|---|---|
+| `there is no package called '...'` | Run `renv::restore()` again. |
+| The app shows "The app cannot start: the shared data files are not usable" | A file of `app/data/shared/` is missing or outdated. Run `git pull` on `main`, merge it into your branch (see above), or tell D. |
+| `Raw file not found` when you run your script | The raw file is not in `data-raw/<part>/`, or `raw_file` in your script has another name. |
+| `Error: more than one row for the same key` (or another check of the template) | Your table breaks a convention; the message says which. Fix the aggregation in step 3 of your script. |
+| Your chart is empty after you switched to your data | `shared$days` and your table have no `date` in common. Check that `date` is a `Date` (the Paris day), like `shared$days$date`. |
+
 ## Team and parts
 
 | Part | Topic | Owner | Files |
@@ -19,43 +89,33 @@ Group project for the Data Science Visualisation course (Hackathon Mobilités 20
 
 ```
 ├── README.md
-├── .gitignore
+├── .gitignore, .gitattributes
 ├── uge-data-science.Rproj # open this in RStudio
 ├── renv.lock              # exact package versions (created by renv)
 ├── .Rprofile              # activates renv when the project opens (created by renv)
 ├── renv/                  # renv internals; only activate.R and settings.json are committed
 ├── app/                   # the ONLY thing that gets deployed
-│   ├── app.R              # shell: packages, navbar, shared filter
+│   ├── app.R              # shell: packages, navbar, shared filter; error page if shared data is missing
 │   ├── manifest.json      # generated by D with rsconnect::writeManifest("app"); regenerate it after any change to the packages, R code or data files
 │   ├── R/                 # sourced automatically by Shiny
 │   │   ├── utils_data.R   # data loading helpers, the `shared` object
 │   │   ├── utils_theme.R  # theme and colours shared by all charts
-│   │   └── mod_<part>.R   # one module per part
+│   │   └── mod_<part>.R   # one module per part, each with a working example on fake data
 │   ├── data/              # processed data only, committed
-│   │   ├── shared/        # D: heatwave events, days, events, weather
-│   │   └── transit/  road/  supply/
+│   │   ├── shared/        # D: days.csv, heatwave_events.csv, events.csv, weather_daily.rds
+│   │   └── transit/  road/  supply/   # A, B, C: your .rds tables and a README.md data dictionary
 │   └── www/               # css, images
 ├── pipeline/              # scripts: raw data -> app/data (one folder per part)
-├── data-raw/              # raw downloads, NOT committed
-├── report/                # final report (D)
+│   ├── shared/            # D: numbered scripts 01 to 07
+│   └── transit/  road/  supply/       # A, B, C: 00_template.R, then your own 01_<name>.R
+├── data-raw/              # raw downloads, one folder per part, NOT committed
+├── report/                # final report and figures (D)
 └── docs/                  # SOURCES.md, notes, and checks/ (saved output of the check scripts)
 ```
 
-## Run locally
+## Packages and R version
 
-Packages are managed with [renv](https://rstudio.github.io/renv/), so everyone works with the same versions and nobody has to install packages by hand.
-
-1. Clone the repository and open **`uge-data-science.Rproj`** in RStudio. renv installs itself on the first open (this can take a minute).
-2. Install all project packages at the exact versions in `renv.lock`:
-   ```r
-   renv::restore()
-   ```
-3. Run the app:
-   ```r
-   shiny::runApp("app")
-   ```
-
-If R says `there is no package called '...'`, step 2 was skipped or did not finish: run `renv::restore()` again.
+Packages are managed with [renv](https://rstudio.github.io/renv/), so everyone works with the same versions and nobody installs packages by hand. Setting up and running the app are steps 2 to 4 of "Getting started".
 
 The app uses `shiny`, `bslib`, `dplyr`, `tidyr`, `lubridate`, `readr`, `ggplot2`, `plotly`, `leaflet`, `sf` and `scales`. Scripts in `pipeline/` may use more (`httr2`, `readxl`, ...); renv records them in the same lockfile.
 
@@ -65,13 +125,13 @@ renv::install("<package>")   # install it into the project library
 # ... use it in your code ...
 renv::snapshot()             # record it in renv.lock
 ```
-`renv.lock` is a shared file (see Git workflow): include it in your pull request and **tell D if the package is used by the app**, because the deployment manifest has to be updated too.
+`renv.lock` is a shared file: include it in your pull request and **tell D if the package is used by the app**, because the deployment manifest has to be updated too.
 
-`renv.lock` records the R version it was created with. Use the same R 4.6.x; the exact version is confirmed by the first test deployment.
+`renv.lock` records the R version it was created with (4.6.2). Use R 4.6.x.
 
 ## Module contract
 
-Every part is one file `app/R/mod_<part>.R` with exactly two functions. The stubs already follow this.
+Every part is one file `app/R/mod_<part>.R` with a `*_ui` and a `*_server` function. The file also contains a working example with fake data (a daily value joined to `shared$summer_days()` and drawn for the whole summer); replace its fake data with yours.
 
 ```r
 transit_ui <- function(id) {
@@ -81,8 +141,9 @@ transit_ui <- function(id) {
 
 transit_server <- function(id, shared) {
   moduleServer(id, function(input, output, session) {
-    # shared$event()         -> selected event_id, or "all"
-    # shared$selected_days() -> the rows of `days` of the selected case or event
+    # shared$event()         -> the selection: an event_id, "main" (default), "extra" or "all"
+    # shared$selected_days() -> the rows of `days` of the selection (its heatwave and baseline days)
+    # shared$summer_days()   -> the whole summer of the selection's year(s), selection marked
     ...
   })
 }
@@ -95,6 +156,7 @@ transit_server <- function(id, shared) {
 | `shared$heatwave_events`, `shared$days`, `shared$events`, `shared$weather` | Shared tables, loaded once, named like their files (see "Shared data files"). All of them join to `days` on `date` |
 | `shared$event()` | Reactive: the selection in the sidebar: an `event_id`, or `"main"` (the events of the main case, 2025; **the default**), `"extra"` (2024) or `"all"` |
 | `shared$selected_days()` | Reactive: the rows of `days` that belong to the selection (`event_id` equal to it, or `case` equal to it for `"main"` and `"extra"`), i.e. their heatwave days and baseline days, told apart by `day_type`. With `"all"`, the rows of every event, both cases. For every day of the period use the table `shared$days` |
+| `shared$summer_days()` | Reactive: the whole summer (1 June to 30 September), one row per day, for the year or years of the selection (2025 for `"main"`, 2024 for `"extra"`, both years for `"all"`). It has the columns of `days` plus `in_selection` (`TRUE` for the days of `selected_days()`). Only the selection is marked: `day_type` is `"other"` on every other day, so another event's days of the same year look like ordinary days (the unmasked `day_type` stays in `shared$days`). **Rule 8 uses this** |
 
 Rules for modules:
 
@@ -105,7 +167,7 @@ Rules for modules:
 5. No heavy computation in reactives: pre-aggregate in `pipeline/`.
 6. Use `theme_heat()`, `scale_colour_daytype()` / `scale_fill_daytype()` and `heat_colors` from `utils_theme.R`, so all tabs look the same.
 7. End your tab with a short **Data & caveats** card (source, period, limitations). It feeds the report.
-8. **Show the whole summer, day by day, not only one number.** Every tab has at least one view with one point, bar or tile per day for the whole study period (1 June to 30 September) of the years in the selection, built from `shared$days` (not from `selected_days()`, which holds only the event's days). The heatwave and baseline days of the selection are marked with `day_type` and `scale_colour_daytype()` / `scale_fill_daytype()`, and all other days stay in the neutral grey of the scale's missing-value colour. Summary numbers (a mean, a difference) may come next to this view, never instead of it. The reason is that the baseline days sit in different parts of the summer (June, July, the August trough), and the reader should see where they are and how the measure behaves on the days in between.
+8. **Show the whole summer, day by day, not only one number.** Every tab has at least one view with one point, bar or tile per day for the whole study period (1 June to 30 September) of the years in the selection, taken from `shared$summer_days()` (not from `selected_days()`, which holds only the event's days, and not rebuilt from `shared$days` by each module). In it only the selection is marked (`day_type` is `heatwave` or `baseline` on its days and `other` on all the rest). Colour by `day_type` with `scale_colour_daytype()` / `scale_fill_daytype()`: the other days are grey and have no legend entry. Summary numbers (a mean, a difference) may come next to this view, never instead of it. The example in each module does exactly this. The reason is that the baseline days sit in different parts of the summer (June, July, the August holiday low season), and the reader should see where they are and how the measure behaves on the days in between.
 
 ## Conventions
 
@@ -119,8 +181,9 @@ Rules for modules:
 | Territories | INSEE codes as character: `commune_id` (5 chars), `dep` (2 chars). How Paris arrondissements (75101-75120 vs 75056) are handled is decided once we see the data. |
 | Coordinates | WGS84 (EPSG:4326). Points as `lon`, `lat` (numeric, lon first), or `sf` objects in 4326. A projected CRS (Lambert-93, EPSG:2154) is only used inside pipelines for distances/areas, never stored. |
 | Units | °C, mm, km, counts as integers. Store raw values or ratios; percent formatting happens in the UI. |
-| File formats | Tables: `.rds`. Geometries: GeoJSON. The four shared reference tables: CSV (UTF-8, comma, `.` decimal). |
+| File formats | Tables: `.rds`. Geometries: GeoJSON. The three shared reference tables (`days`, `heatwave_events`, `events`): CSV (UTF-8, comma, `.` decimal). |
 | Size | Pre-aggregate in the pipeline. Each committed file under about 25 MB (GitHub rejects files over 100 MB). A total budget for `app/data/` is set once we see the datasets. |
+| Daily tables | A table that is joined to `days` has a `date` column of class `Date`, only dates of the study period (the days of `days.csv`), and one row per `date` (or per `date` and `<entity>_id`). The template script of each pipeline folder checks this. |
 | Provenance | Every dataset gets a row in `docs/SOURCES.md` (name, URL, download date, licence) and a short data dictionary in `app/data/<part>/README.md`. |
 
 The exact columns of the A/B/C tables are agreed after we look at the datasets.
@@ -175,6 +238,8 @@ Everything is joined on `date`, so it matters which day each source means:
 
 The days between the two Games (12 to 27 August 2024) are **not** excluded, although the set-up of the Paralympic ceremony around the Concorde started on 11 August and some Olympic lanes stayed active. They are the only baseline days of event `2024-hw1`; to exclude them, add a row to `events.csv` for those days, and that event then has no baseline days.
 
+The window is 3 weeks (`baseline_weeks` in `07_make_days.R`). A window of 2 weeks was compared: it keeps 19 baseline days instead of 25 and does not change the August case, because the early and late August days stay in the window, so 3 weeks is kept. August is the holiday low season, so the baseline of `2025-hw2` (late July, early and late August) is less comparable than the June baseline of `2025-hw1`; this is why rule 8 asks for the whole-summer view, where the reader sees where the baseline days are.
+
 A baseline day gets the `event_id` of its heatwave; a day that fits two events goes to the nearer one. Because the baseline is taken from the same summer, it follows the year-level changes in mobility, but it is not always placed on both sides of the event: `2025-hw1` has baseline days only before it and `2024-hw1` only after it (the counts before and after are printed). Heatwave days are never public holidays, so the baseline needs no holiday matching beyond excluding holidays. The number of days kept for each event is printed by `07_make_days.R` and saved in `docs/checks/days_check.txt`. `heatwave_t30` is not used in the rule.
 
 `heatwave_events.csv`, one row per official heatwave event (a run of consecutive `heatwave_official` days, of any length):
@@ -208,15 +273,17 @@ The column types are set in `app/R/utils_data.R` for the columns listed here (an
 
 ## Git workflow
 
+The steps are in "Getting started". The rules:
+
 - **Everything goes through pull requests**, including small fixes. Nobody commits directly to `main`.
 - Work on a branch named after your part: `a/<topic>`, `b/<topic>`, `c/<topic>`, `d/<topic>`.
-- A pull request only touches the folders of its own part. Changes to shared files (`app/app.R`, `app/R/utils_*.R`, `app/data/shared/`, `README.md`, `renv.lock`) go through D.
-- D reviews and merges, because `main` is what gets deployed.
+- A pull request only touches the files of its own part (`pipeline/<part>/`, `app/data/<part>/`, `app/R/mod_<part>.R`), plus your rows in `docs/SOURCES.md` and `renv.lock` when you add a package. Changes to the other shared files (`app/app.R`, `app/R/utils_*.R`, `app/data/shared/`, `pipeline/shared/`, `README.md`) go through D.
+- D reviews and merges, because `main` is what gets deployed. After each merge, update your branch (see "Staying in sync").
 - Never commit raw data (`data-raw/` is ignored) or files over 25 MB.
 
 ## Deployment
 
-The dashboard is deployed on [Posit Connect Cloud](https://connect.posit.cloud) from this public repository, using `app/app.R` and `app/manifest.json`. D regenerates the manifest with `rsconnect::writeManifest(appDir = "app")` whenever the packages change, and the app is redeployed from `main`.
+The dashboard is deployed on [Posit Connect Cloud](https://connect.posit.cloud) from this public repository, using `app/app.R` and `app/manifest.json`. D regenerates the manifest with `rsconnect::writeManifest(appDir = "app")` whenever the packages change, and the app is redeployed from `main`. If a shared data file is missing or incomplete, the deployed app shows an error page that lists the problems instead of starting.
 
 ## LLM usage and conversation links
 

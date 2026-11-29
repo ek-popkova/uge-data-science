@@ -4,10 +4,24 @@
 # Only functions/constants are defined here (see note in utils_data.R).
 
 # One colour pair for the whole project (Okabe-Ito vermillion / blue,
-# colour-blind safe). Use the names "heatwave" and "baseline".
-heat_colors <- c(heatwave = "#D55E00", baseline = "#0072B2")
+# colour-blind safe). Use the names "heatwave" and "baseline". Every other day is grey:
+# "other" is the value shared$summer_days() gives to days outside the selection.
+heat_colors <- c(heatwave = "#D55E00", baseline = "#0072B2", other = "#BDBDBD")
 
-daytype_labels <- c(heatwave = "Heatwave day", baseline = "Baseline day")
+daytype_labels <- c(heatwave = "Heatwave day", baseline = "Baseline day", other = "Other day")
+
+# The legend lists only heatwave and baseline: grey days need no key. A missing day_type
+# (NA) is drawn in the same grey and gets no key either. To list "Other day" too, pass
+# breaks = names(heat_colors) to the scale.
+daytype_scale_args <- function(...) {
+  args <- list(values = heat_colors, breaks = c("heatwave", "baseline"),
+               na.value = heat_colors[["other"]])
+  dots <- list(...)                 # not modifyList(): it would drop name = NULL
+  args[names(dots)] <- dots
+  # one label per legend key (the scale needs labels and breaks of the same length)
+  if (is.null(args$labels)) args$labels <- unname(daytype_labels[args$breaks])
+  args
+}
 
 # bslib theme for the whole app.
 app_theme <- function() {
@@ -27,14 +41,10 @@ theme_heat <- function(base_size = 12) {
 }
 
 scale_colour_daytype <- function(...) {
-  ggplot2::scale_colour_manual(
-    values = heat_colors, labels = daytype_labels, ...
-  )
+  do.call(ggplot2::scale_colour_manual, daytype_scale_args(...))
 }
 scale_color_daytype <- scale_colour_daytype
 
 scale_fill_daytype <- function(...) {
-  ggplot2::scale_fill_manual(
-    values = heat_colors, labels = daytype_labels, ...
-  )
+  do.call(ggplot2::scale_fill_manual, daytype_scale_args(...))
 }
