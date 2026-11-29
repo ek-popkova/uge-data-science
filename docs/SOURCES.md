@@ -1,6 +1,6 @@
 # Data sources
 
-Raw files are downloaded by the scripts in `pipeline/<part>/` into `data-raw/`, which is not committed. This file records where every dataset comes from, so that each number in the dashboard and the report can be traced back to its source. Add a section for every new dataset (name, URL, download date, licence).
+Raw files are downloaded by the scripts in `pipeline/<part>/` into `data-raw/`, which is not committed. The sources record where every dataset comes from, so that each number in the dashboard and the report can be traced back to its source. This file covers the shared data of part D; parts A, B and C each keep their own file (`docs/sources_transit.md`, `docs/sources_road.md`, `docs/sources_supply.md`), so that nobody edits the same file.
 
 ## Shared data (part D)
 

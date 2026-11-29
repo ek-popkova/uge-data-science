@@ -11,13 +11,17 @@
 # Input : raw files in data-raw/transit/
 # Output: app/data/transit/<topic>_<grain>.rds     (README, "Conventions")
 #
-# Write here, because the report uses it (and add a row to docs/SOURCES.md):
+# Write here, because the report uses it (and add a row to docs/sources_transit.md):
 #   * Source: TODO name, URL, download date, licence
 #   * One row of the output is: TODO (e.g. one station on one day)
 #   * Columns: TODO name (type): meaning
 #   * Choices made: TODO filters, missing values, how timestamps become dates
 
 # ---- Settings ------------------------------------------------------------------
+if (!file.exists("uge-data-science.Rproj")) {
+  stop("Run this script from the project root: open uge-data-science.Rproj in RStudio.", call. = FALSE)
+}
+rm(list = intersect("daily", ls()))   # an old `daily` from a previous run must not count
 part     <- "transit"
 raw_file <- file.path("data-raw", part, "TODO_raw_file.csv")            # TODO
 out_file <- file.path("app", "data", part, "TODO_topic_grain.rds")      # TODO, e.g. "validations_day.rds"
@@ -36,6 +40,11 @@ if (!file.exists(raw_file)) {
        "/ (not committed) and set `raw_file` above.", call. = FALSE)
 }
 
+# This table must have one row per key, with `date` (a Date, Paris day) in the key. A table
+# without a date (station coordinates, commune attributes) uses 00_template_static.R.
+# The whole-summer chart of your module needs one value per date: aggregate over stations
+# there (see mod_transit.R), or in a second table written here.
+
 # ---- 1. Read ---------------------------------------------------------------------
 # Read IDs as text so leading zeros survive, then convert the other columns.
 # TODO: adapt to your file (delimiter, encoding, column names).
@@ -43,8 +52,8 @@ raw <- readr::read_csv(raw_file, col_types = readr::cols(.default = "c"))
 
 # ---- 2. Clean ----------------------------------------------------------------------
 # TODO: build `date` (class Date, local Paris day) and the ID columns (character).
-# If the timestamps are in UTC (or carry an offset), convert them BEFORE taking the date,
-# otherwise the evening hours land on the wrong day:
+# Timestamps in UTC must be converted BEFORE taking the date, otherwise the evening
+# hours land on the wrong day:
 #   raw$datetime <- lubridate::with_tz(lubridate::ymd_hms(raw$timestamp, tz = "UTC"), tz)
 #   raw$date     <- as.Date(raw$datetime, tz = tz)
 #   raw$station_id <- as.character(raw$station_id)
@@ -62,6 +71,8 @@ if (!exists("daily")) {
 # ---- 4. Checks -------------------------------------------------------------------------
 # The script stops here if the table breaks the conventions, before anything is written.
 stopifnot(
+  "`daily` must be a data frame with rows" = is.data.frame(daily) && nrow(daily) > 0,
+  "some key columns are missing from `daily` (see `key` in the settings)" = all(key %in% names(daily)),
   "`date` must be a Date column"          = inherits(daily$date, "Date"),
   "`date` has missing values"             = !anyNA(daily$date),
   "dates outside the study period"        = all(daily$date %in% study_days),

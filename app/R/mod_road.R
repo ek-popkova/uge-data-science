@@ -12,6 +12,10 @@
 # Load your data with read_app_data("road/<file>.rds"); the processed files
 # are produced by scripts in pipeline/road/ (start from 00_template.R there).
 #
+# NAMES: every top-level object of this file starts with "road_" (all files of app/R/
+# share one namespace, so a helper called plot_map() in two modules would silently
+# override each other).
+#
 # THIS FILE CONTAINS A WORKING EXAMPLE WITH FAKE DATA: one value per day,
 # joined to the shared days on `date`, drawn for the whole summer with the
 # heatwave and baseline days of the selection marked (README, rule 8).
@@ -65,11 +69,22 @@ road_server <- function(id, shared) {
     # ---- 2. Join to the whole summer on `date` ------------------------------------
     # shared$summer_days() has every day of the selection's year(s); `day_type` is
     # "heatwave" / "baseline" for the selected event and "other" for the rest.
-    # If your table has several rows per date (stations, sensors, ...), the join
-    # repeats the day's columns on each row; that is fine for the colours.
+    #
+    # The whole-summer chart needs ONE value per date. If your table has several rows
+    # per date (stations, sensors, ...), add them up (or average them) first:
+    #   road_daily <- road_daily |>
+    #     dplyr::group_by(date) |>
+    #     dplyr::summarise(vehicles = sum(vehicles), .groups = "drop")
+    # Join only `date` and the column you plot: a column of yours with the name of a
+    # column of `days` (year, month, day_type, tmax_c, ...) would break the chart or be
+    # renamed to .x / .y (see the list of reserved names in the README).
     summer <- shiny::reactive({
-      dplyr::left_join(shared$summer_days(), road_daily, by = "date")
+      dplyr::left_join(shared$summer_days(),
+                       dplyr::select(road_daily, date, vehicles), by = "date")
     })
+    # Other charts (an hourly profile, a map, a table per station) are not joined to
+    # the summer. Keep the days of the selection with
+    #   dplyr::semi_join(your_table, shared$selected_days(), by = "date")
 
     # ---- 3. The chart: one point per day, selection marked ------------------------
     output$summer_plot <- shiny::renderPlot({

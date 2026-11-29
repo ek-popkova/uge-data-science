@@ -41,10 +41,11 @@ if (data_ok) {
       ),
       helpText("The selected event applies to every tab.")
     ),
-    overview_ui("overview"),   # D
-    transit_ui("transit"),     # A
-    road_ui("road"),           # B
-    supply_ui("supply")        # C
+    # A module whose UI fails shows its error in its own tab (see utils_modules.R).
+    module_ui_or_error(overview_ui, "overview", "Overview"),                 # D
+    module_ui_or_error(transit_ui,  "transit",  "Public transport"),         # A
+    module_ui_or_error(road_ui,     "road",     "Road traffic"),             # B
+    module_ui_or_error(supply_ui,   "supply",   "Supply & territories")      # C
   )
 
   # ---- Server ---------------------------------------------------------------
@@ -52,10 +53,12 @@ if (data_ok) {
     # `shared` is the only thing modules receive from the shell (see README).
     shared <- make_shared(shared_data, event = reactive(input$event))
 
-    overview_server("overview", shared)  # D
-    transit_server("transit", shared)    # A
-    road_server("road", shared)          # B
-    supply_server("supply", shared)      # C
+    # A module whose server fails at start shows its error in its own tab and the
+    # others keep working (see utils_modules.R).
+    run_module_server(overview_server, "overview", shared)  # D
+    run_module_server(transit_server,  "transit",  shared)  # A
+    run_module_server(road_server,     "road",     shared)  # B
+    run_module_server(supply_server,   "supply",   shared)  # C
   }
 } else {
   problems <- strsplit(conditionMessage(shared_data), "\n", fixed = TRUE)[[1]]

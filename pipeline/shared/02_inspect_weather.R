@@ -7,7 +7,9 @@
 #   2. the Paris stations (position, altitude),
 #   3. for every station and every summer (default: June-September 2024 and 2025),
 #      the days missing from the file, the missing values and the values
-#      flagged as doubtful.
+#      flagged as doubtful,
+#   4. for Paris-Montsouris, the time of the daily maximum (HTX), which shows that the
+#      maximum of a day is on that same calendar day (README, "What a day means").
 # The printed output is also saved to docs/checks/weather_check.txt. Base R only.
 
 # ---- Save what is printed -----------------------------------------------------------
@@ -55,7 +57,7 @@ cat("\nEach measure X has a quality flag QX (", sum(is_flag), " columns): ",
 
 # ---- Read only what we need -------------------------------------------------------
 keep <- c("NUM_POSTE", "NOM_USUEL", "LAT", "LON", "ALTI", "AAAAMMJJ",
-          key_vars, paste0("Q", key_vars), "FFM")
+          key_vars, paste0("Q", key_vars), "FFM", "HTX")
 classes <- ifelse(header %in% keep, NA, "NULL")  # NA = let R guess, "NULL" = skip
 classes[header %in% c("NUM_POSTE", "AAAAMMJJ")] <- "character"
 
@@ -122,6 +124,23 @@ if (any(summary_tbl$days_in_file < summary_tbl$expected)) {
 if (length(details)) {
   cat("\nIndividual missing values (only where a variable is partly missing):\n")
   cat(paste0("  ", details), sep = "\n")
+}
+
+# ---- 4. Time of the daily maximum -----------------------------------------------------
+# HTX is the time (hhmm) of the daily maximum TX. The file does not say whether the clock
+# is UTC or Paris time, but if the maximum is in the middle of the day, the day's maximum
+# belongs to the same calendar day either way, and tmax_c needs no re-cutting.
+if ("HTX" %in% names(w)) {
+  m <- w[w$NUM_POSTE == "75114001" & !is.na(w$TX) & !is.na(w$HTX), ]
+  m$hhmm <- sprintf("%04d", as.integer(m$HTX))
+  m$hour <- as.integer(substr(m$hhmm, 1, 2))
+  midday <- m$hour >= 11 & m$hour <= 17
+  hot <- m$TX >= 30
+  cat("\nTime of the daily maximum (HTX) at Paris-Montsouris, ", nrow(m), " days:\n", sep = "")
+  cat("  between 11:00 and 17:59: ", sum(midday), " days; earliest ",
+      sub("(..)(..)", "\\1:\\2", min(m$hhmm)), ", latest ", sub("(..)(..)", "\\1:\\2", max(m$hhmm)), "\n", sep = "")
+  cat("  days with a maximum of at least 30 C: ", sum(hot), ", of which between 11:00 and 17:59: ",
+      sum(midday & hot), "\n", sep = "")
 }
 
 .run_ok <- TRUE

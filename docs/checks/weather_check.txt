@@ -1,4 +1,4 @@
-# pipeline/shared/02_inspect_weather.R, run on 2026-11-28 23:22 CET
+# pipeline/shared/02_inspect_weather.R, run on 2026-11-29 11:24 CET
 # R version 4.6.2 (2026-10-29 ucrt)
 
 60 columns in the file.
@@ -55,3 +55,7 @@ No day is missing from the file for any station in these summers.
 
 Individual missing values (only where a variable is partly missing):
   75107005 TOUR EIFFEL 2025 TM: 2025-07-06, 2025-07-09, 2025-07-10
+
+Time of the daily maximum (HTX) at Paris-Montsouris, 244 days:
+  between 11:00 and 17:59: 233 days; earliest 01:43, latest 20:08
+  days with a maximum of at least 30 C: 36, of which between 11:00 and 17:59: 36

@@ -95,7 +95,16 @@ shared_problems <- function() {
     }
   }
   weather <- app_data_path("shared", "weather_daily.rds")
-  if (!file.exists(weather)) problems <- c(problems, paste0("Missing file: ", weather))
+  if (!file.exists(weather)) {
+    problems <- c(problems, paste0("Missing file: ", weather))
+  } else {
+    w <- tryCatch(readRDS(weather), error = function(e) NULL)
+    if (!is.data.frame(w)) {
+      problems <- c(problems, paste0("Cannot read file: ", weather))
+    } else if (length(miss <- setdiff(c("date", "tmax_c"), names(w)))) {
+      problems <- c(problems, paste0(weather, ": missing column(s) ", paste(miss, collapse = ", ")))
+    }
+  }
   if (!length(problems)) {
     if (nrow(read_shared_csv("days")) == 0) {
       problems <- c(problems, paste0(app_data_path("shared", "days.csv"), " has no rows"))
@@ -112,8 +121,9 @@ data_error_page <- function(problems) {
       class = "alert alert-danger mt-4", role = "alert",
       shiny::h4("The app cannot start: the shared data files are not usable"),
       shiny::tags$ul(lapply(problems, shiny::tags$li)),
-      shiny::p("Run pipeline/shared/07_make_days.R and commit app/data/shared/ ",
-               "(see the README, section \"Shared data files\").")
+      shiny::p("Update the repository (git pull) so that app/data/shared/ is complete; ",
+               "if the files are still missing, tell D, who builds them with ",
+               "pipeline/shared/07_make_days.R (see the README, section \"Shared data files\").")
     )
   )
 }
@@ -146,8 +156,9 @@ load_shared_data <- function() {
 #   shared$summer_days()    the whole summer, one row per day, for the year(s) of the
 #                           selection (1 Jun-30 Sep), with the columns of `days`, plus
 #                           `in_selection` (TRUE for the days of selected_days()). Only
-#                           the selection is marked: `day_type` is "other" on every other
-#                           day (the original is still in shared$days). Use it for README rule 8.
+#                           the selection is marked: on every other day `day_type` is "other",
+#                           `event_id` and `case` are NA and `heatwave_official` is FALSE (the
+#                           real values are still in shared$days). Use it for README rule 8.
 make_shared <- function(data, event) {
   selected_days <- shiny::reactive({
     ev <- event()
@@ -166,7 +177,12 @@ make_shared <- function(data, event) {
     years <- unique(lubridate::year(sel$date))
     if (length(years)) d <- d[lubridate::year(d$date) %in% years, , drop = FALSE]
     d$in_selection <- d$date %in% sel$date
+    # Only the selection is marked: the columns that mark an event are masked elsewhere.
+    # (The real values are still in shared$days.)
     d$day_type[!d$in_selection] <- "other"
+    d$event_id[!d$in_selection] <- NA_character_
+    d$case[!d$in_selection] <- NA_character_
+    d$heatwave_official[!d$in_selection] <- FALSE
     d
   })
   c(data, list(event = event, selected_days = selected_days, summer_days = summer_days))

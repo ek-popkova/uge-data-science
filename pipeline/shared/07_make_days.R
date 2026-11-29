@@ -321,9 +321,12 @@ stopifnot(
   identical(is.na(days$event_id), is.na(days$case)), identical(is.na(days$event_id), is.na(days$day_type))
 )
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-write.csv(days, file.path(out_dir, "days.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
+# eol = "\n": the same bytes on Windows and Linux, so the checksums in app/manifest.json
+# match the files that git stores.
+write.csv(days, file.path(out_dir, "days.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8",
+          eol = "\n")
 write.csv(heatwave_events, file.path(out_dir, "heatwave_events.csv"), row.names = FALSE, na = "",
-          fileEncoding = "UTF-8")
+          fileEncoding = "UTF-8", eol = "\n")
 
 # ---- Checks (printed) ---------------------------------------------------------------------
 cat("\n== days.csv ==\n")
