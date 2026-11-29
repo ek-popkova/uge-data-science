@@ -9,7 +9,10 @@
 #   3. the alert level of Paris for every day of June-September 2024 and 2025
 #      (one number per day: the highest level in force that day),
 #   4. a check against the alert dates written in the Sante publique France
-#      bulletins (the ones we found while looking for a definition).
+#      bulletins (the ones we found while looking for a definition),
+#   5. the same reading for the 8 departements of Ile-de-France, compared with Paris
+#      (section 6 of the output: the heatwave days are defined with Paris and used for
+#      the whole region).
 # The printed output is also saved to docs/checks/vigilance_check.txt.
 # Needs the jsonlite package (installed with shiny).
 #
@@ -44,6 +47,7 @@ cat("# pipeline/shared/06_inspect_vigilance.R, run on ", format(Sys.time(), "%Y-
 # ---- Settings ------------------------------------------------------------------
 in_dir   <- file.path("data-raw", "shared", "vigilance")
 dept     <- "75"          # Paris
+idf_depts <- c("75", "77", "78", "91", "92", "93", "94", "95")   # the 8 departements of Ile-de-France
 heat_id  <- "6"           # phenomenon id of the heat wave ("canicule")
 years    <- c(2024, 2025)
 months   <- 6:9
@@ -81,12 +85,12 @@ body <- function(j) if (!is.null(j$product)) j$product else j
 as_utc <- function(x) as.POSIXct(x, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 one <- function(x) if (length(x)) x[[1]] else NA
 
-# The canicule items of Paris in one bulletin, as a data frame (one row per item).
-paris_items <- function(b) {
+# The canicule items of one departement in one bulletin, as a data frame (one row per item).
+heat_items <- function(b, dep) {
   out <- list()
   for (per in b$periods) {
     for (dom in per$timelaps$domain_ids) {
-      if (!identical(as.character(dom$domain_id), dept)) next
+      if (!identical(as.character(dom$domain_id), dep)) next
       for (ph in dom$phenomenon_items) {
         if (!identical(as.character(ph$phenomenon_id), heat_id)) next
         for (it in ph$timelaps_items) {
@@ -100,6 +104,7 @@ paris_items <- function(b) {
   }
   if (length(out)) do.call(rbind, out) else NULL
 }
+paris_items <- function(b) heat_items(b, dept)
 
 # ---- 1. Structure of one file --------------------------------------------------------
 # A bulletin of the evening of the probe day if there is one, else the last file.
@@ -139,6 +144,7 @@ if (is.null(pi_one)) {
 # ---- 3. All files: Paris / canicule timeline ---------------------------------------------
 rows <- list()
 snap <- list()
+idf_rows <- list()      # the other departements of Ile-de-France (used in section 6)
 for (f in files) {
   jj <- tryCatch(read_bulletin(f), error = function(e) NULL)
   if (is.null(jj)) { message("Cannot read ", basename(f)); next }
@@ -148,6 +154,13 @@ for (f in files) {
   t_upd <- as_utc(one(bb$update_time))
   t_snap <- if (is.na(t_upd)) t_file else t_upd
   pit <- paris_items(bb)
+  for (dd in setdiff(idf_depts, dept)) {
+    it_d <- heat_items(bb, dd)
+    if (!is.null(it_d)) {
+      idf_rows[[length(idf_rows) + 1]] <- cbind(file = fn, snap_time = t_snap, dept = dd, it_d,
+                                                stringsAsFactors = FALSE)
+    }
+  }
   if (!is.null(pit)) rows[[length(rows) + 1]] <- cbind(file = fn, snap_time = t_snap, pit,
                                                        stringsAsFactors = FALSE)
   snap[[length(snap) + 1]] <- data.frame(file = fn, snap_time = t_snap,
@@ -230,6 +243,81 @@ if (nrow(extra) == 0) {
   cat("Orange/red days that are NOT in the expected list:\n")
   print(extra[, c("day", "level_name", "n_bulletins")], row.names = FALSE)
 }
+
+# ---- 6. The 8 departements of Ile-de-France compared with Paris -------------------------------------
+# The heatwave days are defined with the alert for Paris and used for the whole region. Here the
+# same hour-by-hour reading is applied to every departement of Ile-de-France, to see whether the
+# alert of Paris stands for the others.
+cat("\n== 6. The 8 departements of Ile-de-France compared with Paris ==\n")
+idf <- if (length(idf_rows)) do.call(rbind, idf_rows) else NULL
+absent <- setdiff(idf_depts, c(dept, if (!is.null(idf)) unique(idf$dept)))
+if (length(absent)) {
+  cat("No canicule timeline found for departement(s):", paste(absent, collapse = ", "), "\n")
+}
+# One row per day: the highest level of the day (0 = no information) and the number of hours in
+# orange or red, from the timeline of one departement.
+dept_daily <- function(rows_d) {
+  st <- rep(NA_integer_, length(hours))
+  rows_d <- rows_d[order(rows_d$snap_time, rows_d$file), ]
+  for (r in seq_len(nrow(rows_d))) {
+    st[hours >= rows_d$begin[r] & hours < rows_d$end[r]] <- rows_d$color[r]
+  }
+  data.frame(
+    day = days,
+    level = vapply(days, function(d) {
+      s <- st[hr$day == d]
+      if (all(is.na(s))) 0L else as.integer(max(s, na.rm = TRUE))
+    }, integer(1)),
+    hours_orange_plus = vapply(days, function(d) sum(st[hr$day == d] >= 3, na.rm = TRUE), integer(1))
+  )
+}
+present <- setdiff(idf_depts, absent)
+by_dept <- lapply(present, function(dd) dept_daily(if (dd == dept) rows else idf[idf$dept == dd, ]))
+names(by_dept) <- present
+par <- by_dept[[dept]]
+tab <- data.frame(
+  departement = present,
+  days_with_orange_or_red = vapply(by_dept, function(x) sum(x$hours_orange_plus >= 1), integer(1)),
+  days_with_12h_or_more = vapply(by_dept, function(x) sum(x$hours_orange_plus >= 12), integer(1)),
+  orange_red_hours_differ_from_Paris = vapply(by_dept, function(x) sum(x$hours_orange_plus != par$hours_orange_plus), integer(1)),
+  highest_level_differs_from_Paris = vapply(by_dept, function(x) sum(x$level != par$level), integer(1)),
+  row.names = NULL
+)
+cat("Days per departement (June-September 2024 and 2025), and days that differ from Paris:\n")
+print(tab, row.names = FALSE)
+
+lv <- vapply(by_dept, function(x) x$level, integer(nrow(par)))
+differs <- apply(lv, 1, function(r) length(unique(r)) > 1)
+cat("\nDays where the highest level is not the same in every departement:", sum(differs), "\n")
+if (any(differs)) {
+  lvl_txt <- function(x) ifelse(x == 0, "none", unname(color_names[as.character(x)]))
+  dd_tab <- data.frame(day = par$day[differs],
+                       as.data.frame(apply(lv[differs, , drop = FALSE], 2, lvl_txt),
+                                     stringsAsFactors = FALSE),
+                       check.names = FALSE)
+  print(dd_tab, row.names = FALSE)
+}
+cat("Days where the orange/red status differs between departements:",
+    sum(apply(lv >= 3, 1, function(r) length(unique(r)) > 1)), "\n")
+
+days_file <- file.path("app", "data", "shared", "days.csv")
+if (file.exists(days_file)) {
+  dys <- utils::read.csv(days_file, stringsAsFactors = FALSE)
+  dys$date <- as.Date(dys$date)
+  base_days <- dys$date[dys$day_type %in% "baseline"]
+  yellow_up <- apply(lv >= 2, 1, any)
+  cat("Baseline days in days.csv:", length(base_days), "| of which yellow or higher in any departement:",
+      sum(par$day %in% base_days & yellow_up), "\n")
+  hw_days <- dys$date[dys$heatwave_official %in% TRUE]
+  cat("Heatwave days in days.csv:", length(hw_days), "| of which with at least 12 h of orange/red in",
+      "every departement:", sum(vapply(hw_days, function(d) {
+        all(vapply(by_dept, function(x) x$hours_orange_plus[x$day == d] >= 12, logical(1)))
+      }, logical(1))), "\n")
+} else {
+  cat("app/data/shared/days.csv not found: run 07_make_days.R to compare with the baseline days.\n")
+}
+same_hours <- all(tab$orange_red_hours_differ_from_Paris == 0)
+cat("\nSame orange and red hours as Paris in every departement:", same_hours, "\n")
 
 .run_ok <- TRUE
 }, finally = {

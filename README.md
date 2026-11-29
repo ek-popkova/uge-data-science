@@ -104,7 +104,10 @@ Do not edit the shared files yourself (`app/app.R`, `app/R/utils_*.R`, `app/data
 │   │   ├── utils_data.R   # data loading helpers, the `shared` object
 │   │   ├── utils_theme.R  # theme and colours shared by all charts
 │   │   ├── utils_modules.R# keeps a module that fails from breaking the other tabs
-│   │   └── mod_<part>.R   # one module per part, each with a working example on fake data
+│   │   ├── utils_format.R # D: date and text helpers (English dates, "a, b and c", links), used by the Overview
+│   │   ├── fct_overview_*.R # D: the functions of the Overview tab: plot, cards, example, text
+│   │   ├── mod_overview.R # D: the Overview tab, only its ui and server
+│   │   └── mod_<part>.R   # one module per part (A, B, C), each with a working example on fake data
 │   ├── data/              # processed data only, committed
 │   │   ├── shared/        # D: days.csv, heatwave_events.csv, events.csv, weather_daily.rds
 │   │   └── transit/  road/  supply/   # A, B, C: your .rds tables and a README.md data dictionary
@@ -175,6 +178,22 @@ Rules for modules:
 9. **Prefix every top-level object of your module file with `<part>_`** (`transit_example_data`, `road_plot_map`, ...). All files of `app/R/` share one namespace, so two people defining a helper with the same name silently override each other.
 10. **The `value` of your `nav_panel()` is your module id** (`"transit"`, `"road"`, `"supply"`). If your module fails to start, the shell shows the error inside this tab and the other tabs keep working (`app/R/utils_modules.R`); it finds the tab through this value.
 
+### Result box on the Overview (what A, B and C hand over)
+
+The top of the Overview tab has one box each for A, B and C. A box shows **one headline result per event**, so a visitor sees the finding before opening your tab. To fill it, write one small table with a script in `pipeline/<part>/`:
+
+`app/data/<part>/headline_event.rds` (`<part>` is `transit`, `road` or `supply`), **one row per event** of `heatwave_events.csv` (`2024-hw1`, `2025-hw1`, `2025-hw2`):
+
+| Column | Type | What it is |
+|---|---|---|
+| `event_id` | character | The event, as in `heatwave_events.csv` |
+| `value` | numeric | The headline result for that event: the change on its heatwave days compared with its baseline days, as a percentage of the baseline (for example `-6.4` means 6.4 % lower on the heatwave days). `NA` if you have no result for that event |
+| `n_heatwave_days` | integer | How many heatwave days of the event your value is based on: at most `n_days` of the event in `heatwave_events.csv`, fewer if some of its days have no data. The box shows it next to the value (for example "-6.4 % on 3 days"), because a percentage on one day reads as more certain than it is |
+| `label` | character | What `value` measures, short, for the box: for example `Change in daily validations` |
+| `unit` | character | The unit of `value`: `%` unless your result is not a percentage |
+
+Rules: one value per event (the one you would put first in the report, not a list); `label` and `unit` are the same on every row, so the three events can be compared; the number is computed once, in the pipeline, and is the same as the one in your tab and in the report. D will read the file with `read_app_data("<part>/headline_event.rds")` and fill the box with it; until the file exists the box says "Result pending".
+
 ## Conventions
 
 | Topic | Convention |
@@ -213,7 +232,7 @@ Everything is joined on `date`, so it matters which day each source means:
 
 **Study period:** 1 June to 30 September of 2024 and 2025 (244 days). 2025 is the main case; 2024 is an extra case (its only heatwave comes right after the Olympics).
 
-**Heatwave definition.** The main definition is the official one: a day is a heatwave day (`heatwave_official`) when the heat alert for Paris (département 75) from Météo-France was **orange or red for at least 12 hours** of that day, and the day is **not a public holiday**. Yellow is kept as a separate level. A simple temperature rule (daily maximum at Paris-Montsouris of at least 30 °C on at least 3 days in a row) is kept as a second flag, `heatwave_t30`, in case the official definition gives too few days. The two do not match: some hot days have no alert, and some alert days are not hot enough. Use `day_type == "baseline"`, not `heatwave_official == FALSE`, for the comparison days. The check scripts in `pipeline/shared/` explain and test both definitions; their saved output is in `docs/checks/`.
+**Heatwave definition.** The main definition is the official one: a day is a heatwave day (`heatwave_official`) when the heat alert for Paris (département 75) from Météo-France was **orange or red for at least 12 hours** of that day, and the day is **not a public holiday**. Yellow is kept as a separate level. A simple temperature rule (daily maximum at Paris-Montsouris of at least 30 °C on at least 3 days in a row) is kept as a second flag, `heatwave_t30`, in case the official definition gives too few days. The two do not match: of the 244 days, 16 are in a run of at least 3 days at 30 °C or more without being heatwave days (15 had less than 12 hours of orange or red alert, 1 is a public holiday), and 1 heatwave day (12 Aug 2024, 37.1 °C) is not in such a run, because the run needs 3 hot days in a row. Use `day_type == "baseline"`, not `heatwave_official == FALSE`, for the comparison days. The check scripts in `pipeline/shared/` explain and test both definitions; their saved output is in `docs/checks/`.
 
 `days.csv`, one row per date:
 

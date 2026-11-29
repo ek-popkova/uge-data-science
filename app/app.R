@@ -31,6 +31,7 @@ if (data_ok) {
   ui <- page_navbar(
     title = "Heatwaves and mobility in Île-de-France",
     id = "main_nav",
+    lang = "en",
     theme = app_theme(),
     # Normal scrolling pages: cards keep their own height instead of being squeezed to the
     # window height (bslib's default is a "fill" layout, which shrinks cards to fit).

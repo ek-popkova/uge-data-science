@@ -23,11 +23,13 @@ daytype_scale_args <- function(...) {
   args
 }
 
-# Colours of the Meteo-France heat alert levels (the strip under the Overview chart). "no_data"
+# Colours of the Meteo-France heat alert levels (the strip under the Overview chart). They are
+# lighter (orange) and darker (red) than heat_colors[["heatwave"]] on purpose, so an orange
+# alert is not read as a heatwave day. "no_data"
 # is for days the alert archive does not cover (`alert_known` is FALSE); it is neutral grey on
 # purpose, so it is not read as "green".
-alert_colors <- c(green = "#8CC084", yellow = "#F2D349", orange = "#F28E2B",
-                  red = "#C23B3B", no_data = "#E3E3E3")
+alert_colors <- c(green = "#8CC084", yellow = "#F2D349", orange = "#FDB863",
+                  red = "#B2182B", no_data = "#E3E3E3")
 
 alert_labels <- c(green = "Green", yellow = "Yellow", orange = "Orange", red = "Red",
                   no_data = "No alert data")
