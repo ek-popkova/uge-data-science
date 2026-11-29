@@ -23,6 +23,19 @@ daytype_scale_args <- function(...) {
   args
 }
 
+# Colours of the Meteo-France heat alert levels (the strip under the Overview chart). "no_data"
+# is for days the alert archive does not cover (`alert_known` is FALSE); it is neutral grey on
+# purpose, so it is not read as "green".
+alert_colors <- c(green = "#8CC084", yellow = "#F2D349", orange = "#F28E2B",
+                  red = "#C23B3B", no_data = "#E3E3E3")
+
+alert_labels <- c(green = "Green", yellow = "Yellow", orange = "Orange", red = "Red",
+                  no_data = "No alert data")
+
+scale_fill_alert <- function(...) {
+  ggplot2::scale_fill_manual(values = alert_colors, labels = alert_labels, drop = FALSE, ...)
+}
+
 # bslib theme for the whole app.
 app_theme <- function() {
   bslib::bs_theme(version = 5, primary = "#1F2937")
