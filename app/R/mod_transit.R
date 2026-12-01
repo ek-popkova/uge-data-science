@@ -36,6 +36,8 @@ transit_example_data <- function(days) {
   data.frame(date = days$date, validations = round(value, 1))
 }
 
+#transit_daily <- read_app_data("transit/validations_day.rds")
+
 transit_ui <- function(id) {
   ns <- shiny::NS(id)
   bslib::nav_panel(
@@ -63,9 +65,9 @@ transit_server <- function(id, shared) {
     # ---- 1. Your data -----------------------------------------------------------
     # EXAMPLE: fake data. Replace this line with your processed table, which must
     # have one row per `date` (aggregate in the pipeline, or with dplyr here):
-    #   transit_daily <- read_app_data("transit/validations_day.rds")
-    transit_daily <- transit_example_data(shared$days)
-
+    #transit_daily <- read_app_data("transit/validations_day.rds")
+    transit_daily <- read_app_data("transit/validations_day.rds") # changed with my data
+    
     # ---- 2. Join to the whole summer on `date` ------------------------------------
     # shared$summer_days() has every day of the selection's year(s); `day_type` is
     # "heatwave" / "baseline" for the selected event and "other" for the rest.
