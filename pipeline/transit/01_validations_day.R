@@ -32,6 +32,7 @@ if (!file.exists("uge-data-science.Rproj")) {
 rm(list = intersect("daily", ls()))   # an old `daily` from a previous run must not count
 library(readr)
 library(dplyr)
+library(sf)
 
 part     <- "transit" # changed
 raw_dir  <- file.path("data-raw", part)
@@ -62,56 +63,123 @@ if (length(not_found)) {
 
 # Gets a table with `date` (Date) and `NB_VALD` (text); returns one row per study day.
 per_day <- function(x, label) {
-  # rows with an unparsed date would vanish silently in the filter below
+  
+  # one name for the ID column: ID_ZDC in most files, ID_ZdC in one
+  # alternatively i thought of changing the csv
+  zdc_col <- grep("^ID_ZDC$", names(x), ignore.case = TRUE, value = TRUE)
+  if (length(zdc_col) != 1) stop("No unique ID_ZDC column in ", label, call. = FALSE)
+  x <- rename(x, ID_ZDC = all_of(zdc_col))
+  
+  
   if (anyNA(x$date)) {
     warning("Unparsed dates in ", label, ": check the date format of this file.", call. = FALSE)
   }
   x %>%
+    mutate(date = as.Date(substr(as.character(date), 1, 10))) %>%
     filter(date %in% study_days) %>%
-    mutate(validations = as.numeric(gsub("[^0-9]", "", NB_VALD))) %>%
-    group_by(date) %>%
+    mutate(validations = if (is.character(NB_VALD)) as.numeric(gsub("[^0-9]", "", NB_VALD))
+           else as.numeric(NB_VALD)) %>%
+    group_by(date, ID_ZDC) %>%
     summarise(validations = sum(validations, na.rm = TRUE), .groups = "drop")
 }
 
+# different schemas, date and ID_ZDC varies with newer
+#s1old
+schema_old_s1= cols(
+  JOUR = col_date(format="%d/%m/%Y"),
+  CODE_STIF_TRNS = col_character(),
+  CODE_STIF_RES = col_character(),
+  CODE_STIF_ARRET = col_character(),
+  LIBELLE_ARRET = col_character(),
+  ID_ZDC = col_character(),
+  CATEGORIE_TITRE = col_character(),
+  NB_VALD = col_double()
+)
+
+# t3old
+schema_old_t3 = cols(
+  JOUR = col_date(format="%d/%m/%y"),
+  CODE_STIF_TRNS = col_character(),
+  CODE_STIF_RES = col_character(),
+  CODE_STIF_ARRET = col_character(),
+  LIBELLE_ARRET = col_character(),
+  ID_ZDC = col_character(),
+  CATEGORIE_TITRE = col_character(),
+  NB_VALD = col_character() # has empty space
+)
+
+# t4old
+schema_old_t4 = cols(
+  JOUR = col_date(format="%Y-%m-%d"),
+  CODE_STIF_TRNS = col_character(),
+  CODE_STIF_RES = col_character(),
+  CODE_STIF_ARRET = col_character(),
+  LIBELLE_ARRET = col_character(),
+  ID_ZDC = col_character(),
+  CATEGORIE_TITRE = col_character(),
+  NB_VALD = col_double()
+)
+
+# t1new
+schemat1= cols(
+  JOUR = col_datetime(format="%Y-%m-%d %H:%M:%S"),
+  CODE_STIF_TRNS = col_character(),
+  CODE_STIF_RES = col_character(),
+  CODE_STIF_ARRET = col_character(),
+  LIBELLE_ARRET = col_character(),
+  ID_ZdC = col_character(),
+  CATEGORIE_TITRE = col_character(),
+  NB_VALD = col_double()
+)
+
+# t2new differs with s1old by date 
+schemat2= cols(
+  Date = col_date(format="%d/%m/%Y"),
+  CODE_STIF_TRNS = col_character(),
+  CODE_STIF_RES = col_character(),
+  CODE_STIF_ARRET = col_character(),
+  LIBELLE_ARRET = col_character(),
+  ID_ZDC = col_character(),
+  CATEGORIE_TITRE = col_character(),
+  NB_VALD = col_double()
+)
+
+# t3new aligns with s1old
+# t4new aligns with s1old
+#  H%mm%ss
+
+
+
 # For files where the date column is called JOUR and parses with one format.
-daily_total <- function(f, reader, date_fmt) {
-  reader(f, col_types = cols_only(
-    JOUR    = col_date(format = date_fmt),
-    NB_VALD = col_character()
-  )) %>%
-    rename(date = JOUR) %>%
+daily_total <- function(f, reader,schema,date_format="JOUR") {
+    reader(f, col_types = schema) %>% 
+    rename(date = all_of(date_format)) %>%
     per_day(basename(f))
 }
 
-# day/month/2-digit year (01/07/24)
-s1old <- daily_total(raw_path("2024_S1_NB_FER.txt"), read_tsv, "%d/%m/%Y")
-t3old <- daily_total(raw_path("2024_T3_NB_FER.txt"), read_tsv, "%d/%m/%y")
 
-# day/month/4-digit year (01/07/2025)
-t3new <- daily_total(raw_path("2025_T3_NB_FER.csv"), read_csv, "%d/%m/%Y")
-t4new <- daily_total(raw_path("2025_T4_NB_FER.csv"), read_csv, "%d/%m/%Y")
+s1old <- daily_total(raw_path("2024_S1_NB_FER.txt"), read_tsv, schema_old_s1)
+t3old <- daily_total(raw_path("2024_T3_NB_FER.txt"), read_tsv, schema_old_t3) #%>% fix 
+         #mutate(NB_VALD = as.numeric(gsub("\\s+", "", NB_VALD)))
+t4old <- daily_total(raw_path("2024_T4_NB_FER.txt"), read_tsv, schema_old_t4)
 
-# year-first (2024-10-01; t4old was already read as a date)
-t4old <- daily_total(raw_path("2024_T4_NB_FER.txt"), read_tsv, "%Y-%m-%d")
+t3new <- daily_total(raw_path("2025_T3_NB_FER.csv"), read_csv, schema_old_s1)
+t4new <- daily_total(raw_path("2025_T4_NB_FER.csv"), read_csv, schema_old_s1) # not in study range
 
-# the date column is called "Date" in this file
-t2new <- read_csv(raw_path("2025_T2_NB_FER.csv"),
-                  col_types = cols_only(
-                    Date    = col_date(format = "%d/%m/%Y"),
-                    NB_VALD = col_character()
-                  )) %>%
-  rename(date = Date) %>%
-  per_day("2025_T2_NB_FER.csv")
+t2new <- daily_total(raw_path("2025_T2_NB_FER.csv"), read_csv, schemat2, date_format = "Date")
 
 # the date comes with a time (2025-01-01 0:00:00): keep the first 10 characters
-t1new <- read_csv(raw_path("2025_T1_NB_FER.csv"),
-                  col_types = cols_only(
-                    JOUR    = col_character(),
-                    NB_VALD = col_character()
-                  )) %>%
-  mutate(date = as.Date(substr(JOUR, 1, 10), format = "%Y-%m-%d")) %>%
-  select(date, NB_VALD) %>%
-  per_day("2025_T1_NB_FER.csv")
+# t1new <- read_csv(raw_path("2025_T1_NB_FER.csv"),
+#                   col_types = cols_only(
+#                     JOUR    = col_character(),
+#                     NB_VALD = col_character()
+#                   )) %>%
+#   mutate(date = as.Date(substr(JOUR, 1, 10), format = "%Y-%m-%d")) %>%
+#   select(date, NB_VALD) %>%
+#   per_day("2025_T1_NB_FER.csv")
+
+#not neccessary, not in study interval
+t1new <- daily_total(raw_path("2025_T1_NB_FER.csv"), read_csv, schemat1)
 
 daily <- bind_rows(s1old, t3old, t4old, t1new, t2new, t3new, t4new) %>%
   arrange(date)
@@ -120,6 +188,41 @@ if (!exists("daily")) {
   stop("Fill in steps 1 to 3: the script must create a table called `daily`.", call. = FALSE)
 }
 
+# https://www.comeetie.fr/partage/idfm_entpe/IntroDataIdFM.html
+# fixes the problems with the ID_REFA_LDA: 0, Port Dauphine, NA
+daily = daily |>
+  
+  # i think we dont need because we already summarised
+  # group_by(JOUR,ID_REFA_LDA) |>
+  # summarise(NB_VALD=sum(NB_VALD),NAME=first(LIBELLE_ARRET)) |>
+  # mutate(year=year(JOUR)) |>
+  # arrange(ID_REFA_LDA,JOUR) |> 
+  # ungroup() |>
+  #mutate(ID_ZDC=ifelse(is.na(ID_ZDC),474152,ID_ZDC)) # correction des données de porte dauphine
+  filter(ID_ZDC !="?" & ID_ZDC !=0)  # supression des données sans localisation
+
+anyNA(daily$ID_ZDC)                # should be FALSE after cleaning
+anyDuplicated(daily[c("date", "ID_ZDC")])   # should be 0
+
+### Now coordinate binding #########
+# first get csv with dots
+schemacords <- cols_only(
+  ZdCId        = col_character(),
+  ZdCXEpsg2154 = col_number(),
+  ZdCYEpsg2154 = col_number()
+)
+
+cords =read_delim(raw_path("zones-de-correspondance.csv"),delim=";",col_types = schemacords)
+cords %>% count(ZdCId, sort = TRUE) %>% head()
+
+joined <- daily %>%
+  mutate(ID_ZDC = as.character(ID_ZDC)) %>%
+  left_join(cords, by = c("ID_ZDC" = "ZdCId"), relationship = "many-to-one")
+
+
+key <- c("date", "ID_ZDC")   # one row per day and station, set where the table gets its final shape
+
+### Compare the 
 # ---- 4. Checks -------------------------------------------------------------------------
 # The script stops here if the table breaks the conventions, before anything is written.
 stopifnot(
